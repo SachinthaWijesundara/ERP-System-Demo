@@ -1,5 +1,6 @@
 import { ChevronsUpDown } from 'lucide-react'
 import { sections } from '../modules.js'
+import logo from '../assets/immense-home-logo.png'
 
 function NavItem({ item, active, onSelect }) {
   const Icon = item.icon
@@ -37,11 +38,7 @@ export default function Sidebar({ active, onSelect, branch, branches, onBranchCh
   return (
     <aside className="sidebar">
       <div className="brand">
-        <div className="brand-mark">IH</div>
-        <div className="brand-text">
-          <strong>Immense Home</strong>
-          <span>Interior studio</span>
-        </div>
+        <img className="brand-logo" src={logo} alt="Immense Home" />
       </div>
 
       {branches.length > 1 ? (

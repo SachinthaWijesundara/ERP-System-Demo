@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Eye, EyeOff, LogIn } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext.jsx'
+import logo from '../assets/immense-home-logo.png'
 
 // The sign-in screen. Accounts are made by the admin in User settings; there
 // is no way to sign up from here.
@@ -28,11 +29,8 @@ export default function Login() {
     <div className="login">
       <div className="login-panel">
         <div className="login-brand">
-          <div className="brand-mark">IH</div>
-          <div>
-            <strong>Immense Home</strong>
-            <span>Interior studio · Matara · Nugegoda</span>
-          </div>
+          <img className="login-logo" src={logo} alt="Immense Home" />
+          <span>Interior studio · Matara · Nugegoda</span>
         </div>
 
         <h1>Sign in</h1>
