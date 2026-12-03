@@ -15,6 +15,7 @@ const OVERVIEW_MODULES = [
   ['inventory', 'Inventory'],
   ['invoices', 'Invoices, payments'],
   ['staff', 'Staff'],
+  ['reports', 'Reports'],
   ['settings', 'User settings'],
 ]
 

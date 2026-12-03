@@ -119,9 +119,25 @@ export const PERMISSION_GROUPS = [
       { key: 'staff.contact', kind: 'data', label: 'See colleagues’ phone numbers and email' },
     ],
   },
+  {
+    module: 'reports',
+    label: 'Reports',
+    items: [
+      { key: 'reports.view', kind: 'menu', label: 'Open Reports' },
+      { key: 'reports.sales', kind: 'data', label: 'Sales report: counter sales, project invoices, money received' },
+      { key: 'reports.costing', kind: 'data', label: 'Project costing report: materials and installation costs' },
+      { key: 'reports.profit', kind: 'data', label: 'Project profit report and profit summary' },
+      { key: 'reports.debtors', kind: 'data', label: 'Debtor balances: what clients owe, by age' },
+      { key: 'reports.creditors', kind: 'data', label: 'Creditor balances: what the studio owes suppliers' },
+      { key: 'reports.download', kind: 'action', label: 'Download reports (Excel CSV and PDF)' },
+    ],
+  },
 ]
 
 export const PERMISSION_KEYS = PERMISSION_GROUPS.flatMap((g) => g.items.map((i) => i.key))
+
+// Reports are the admin's alone unless the admin turns them on for a role.
+export const REPORT_KEYS = PERMISSION_GROUPS.find((g) => g.module === 'reports').items.map((i) => i.key)
 
 // The sidebar module each permission group opens, for the menu level.
 export const MODULE_VIEW_KEY = {
@@ -133,6 +149,7 @@ export const MODULE_VIEW_KEY = {
   inventory: 'inventory.view',
   invoices: 'invoices.view',
   staff: 'staff.view',
+  reports: 'reports.view',
 }
 
 const on = (...keys) => Object.fromEntries(keys.map((k) => [k, true]))
@@ -154,9 +171,9 @@ export const DEFAULT_ROLES = [
   {
     id: 'manager',
     label: 'Manager',
-    about: 'Runs the branches day to day. Everything except User settings.',
+    about: 'Runs the branches day to day. Everything except User settings and Reports.',
     canLogin: true,
-    permissions: EVERYTHING,
+    permissions: { ...EVERYTHING, ...Object.fromEntries(REPORT_KEYS.map((k) => [k, false])) },
   },
   {
     id: 'sales',
@@ -302,6 +319,12 @@ export function moduleSummary(role, module) {
       return can('invoices.payments') || can('invoices.raise') ? 'Edit' : 'View'
     case 'staff':
       return can('staff.view') ? 'View' : '—'
+    case 'reports': {
+      if (!can('reports.view')) return '—'
+      const shown = ['sales', 'costing', 'profit', 'debtors', 'creditors'].filter((r) => can(`reports.${r}`))
+      if (shown.length === 5 && can('reports.download')) return 'Full'
+      return shown.length ? `${shown.length} of 5${can('reports.download') ? ', download' : ''}` : 'Empty'
+    }
     case 'settings':
       return '—'
     default:

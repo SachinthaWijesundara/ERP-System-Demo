@@ -8,13 +8,17 @@ import {
   Receipt,
   Settings,
   IdCard,
+  FileBarChart,
 } from 'lucide-react'
 
 // Sidebar sections, top to bottom. The section with `pinned: true` sits at the foot.
 export const sections = [
   {
     label: 'Overview',
-    items: [{ id: 'dashboard', label: 'Dashboard', icon: LayoutGrid }],
+    items: [
+      { id: 'dashboard', label: 'Dashboard', icon: LayoutGrid },
+      { id: 'reports', label: 'Reports', icon: FileBarChart },
+    ],
   },
   {
     label: 'Sales',

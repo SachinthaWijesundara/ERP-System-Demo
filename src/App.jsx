@@ -12,6 +12,7 @@ import Inventory from './pages/Inventory.jsx'
 import Invoices from './pages/Invoices.jsx'
 import Staff from './pages/Staff.jsx'
 import Settings from './pages/Settings.jsx'
+import Reports from './pages/Reports.jsx'
 import Login from './pages/Login.jsx'
 import { useAuth } from './auth/AuthContext.jsx'
 import { MODULE_VIEW_KEY } from './auth/permissions.js'
@@ -114,6 +115,7 @@ function Workspace() {
       </>
     )
   else if (active === 'dashboard') page = <Dashboard branch={branch} onOpenRecord={openRecord} />
+  else if (active === 'reports') page = <Reports branch={branch} />
   else if (active === 'clients') page = <Clients {...props} />
   else if (active === 'quotations') page = <Quotations {...props} />
   else if (active === 'projects') page = <Projects {...props} />
