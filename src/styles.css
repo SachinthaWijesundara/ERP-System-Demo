@@ -584,7 +584,14 @@ textarea {
   overflow-x: auto;
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  background: var(--surface);
+  /* Soft shadows at an edge only while there are more columns that way
+     (the white covers scroll with the table, the shadows stay put). */
+  background:
+    linear-gradient(to right, var(--surface) 30%, rgba(255, 255, 255, 0)) left center / 40px 100% no-repeat local,
+    linear-gradient(to left, var(--surface) 30%, rgba(255, 255, 255, 0)) right center / 40px 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, rgba(31, 29, 26, 0.16), transparent) left center / 14px 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, rgba(31, 29, 26, 0.16), transparent) right center / 14px 100% no-repeat scroll,
+    var(--surface);
 }
 
 .table {
@@ -4220,35 +4227,165 @@ textarea {
 }
 
 @media (max-width: 760px) {
+  /* On a phone the sidebar becomes a bar across the top: logo and branch
+     picker, then the menu as a row of labelled buttons that scrolls sideways. */
+  .app {
+    flex-direction: column;
+  }
+
   .sidebar {
-    width: 60px;
-    padding: 18px 10px;
+    position: static;
+    width: 100%;
+    height: auto;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 10px 12px;
+    padding: 12px 16px 0;
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
   }
 
   .brand {
-    justify-content: center;
-    padding: 0 0 18px;
+    padding: 0;
   }
 
-  .brand-text,
-  .branch,
-  .nav-label,
-  .nav-item span {
+  .brand-text span {
+    display: none;
+  }
+
+  .branch {
+    justify-self: end;
+    width: 100%;
+    max-width: 210px;
+    margin: 0;
+  }
+
+  .nav {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    gap: 6px;
+    margin: 0 -16px;
+    padding: 2px 16px 12px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    /* A fade on the right edge shows there's more to scroll to. */
+    mask-image: linear-gradient(to right, #000 85%, transparent);
+  }
+
+  .nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .nav-section,
+  .nav-section.is-pinned {
+    flex-direction: row;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .nav-label {
     display: none;
   }
 
   .nav-item {
-    justify-content: center;
+    width: auto;
+    min-height: 38px;
+    padding: 7px 12px;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    white-space: nowrap;
+  }
+
+  .nav-item.is-active {
+    border-color: var(--text);
+    background: var(--text);
+    color: #fff;
   }
 
   .nav-item.is-active::before {
-    left: -10px;
+    display: none;
+  }
+
+  .topbar {
+    height: 52px;
   }
 
   .topbar,
   .content {
     padding-left: 16px;
     padding-right: 16px;
+  }
+
+  .content {
+    padding-top: 20px;
+    padding-bottom: 40px;
+  }
+
+  /* 16px text stops phones zooming in when a field is tapped. */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  .page-header h1 {
+    font-size: 21px;
+  }
+
+  .page-actions {
+    width: 100%;
+  }
+
+  .page-actions .btn {
+    flex: 1 1 auto;
+    justify-content: center;
+    min-height: 40px;
+  }
+
+  .page-tabs {
+    gap: 18px;
+    overflow-x: auto;
+    scrollbar-width: none;
+    white-space: nowrap;
+  }
+
+  .page-tabs::-webkit-scrollbar {
+    display: none;
+  }
+
+  .table th,
+  .table td {
+    padding: 10px 12px;
+  }
+
+  .product-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .notify-panel {
+    position: fixed;
+    top: 60px;
+    left: 16px;
+    right: 16px;
+    width: auto;
+  }
+
+  .report-filters .field {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+
+  .report-downloads {
+    max-width: none;
+    width: 100%;
+  }
+
+  .report-downloads .btn {
+    flex: 1 1 auto;
+    justify-content: center;
   }
 
   .search {
