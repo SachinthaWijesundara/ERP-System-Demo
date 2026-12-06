@@ -7,7 +7,7 @@ import StaffList from '../staff/StaffList.jsx'
 import StaffDetail from '../staff/StaffDetail.jsx'
 
 // The studio's people. View-only: there is deliberately no "add" button.
-// `openId` opens one person straight away, e.g. a designer clicked on a project.
+// `openId` opens one person straight away, e.g. someone clicked on a quote.
 export default function Staff({ query, branch, openId, onOpenRecord }) {
   const data = useData()
   const [view, setView] = useState(openId ? { mode: 'detail', id: openId } : { mode: 'list' })

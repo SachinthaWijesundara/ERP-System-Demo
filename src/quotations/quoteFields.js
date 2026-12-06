@@ -151,6 +151,7 @@ export function cleanQuote(quote) {
       unit: i.unit,
       price: num(i.price),
       discount: num(i.discount),
+      ...(i.addedInWork ? { addedInWork: true } : {}),
     })),
     labour: quote.labour.map((l) => ({
       description: l.description.trim(),

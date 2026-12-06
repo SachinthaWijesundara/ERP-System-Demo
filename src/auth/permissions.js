@@ -3,7 +3,7 @@
 //   menu   - whether a module appears in someone's sidebar at all
 //   action - which buttons they get inside it (create, edit, approve…)
 //   data   - which figures and rows they can see (cost prices, profit, only
-//            their own projects…)
+//            their own quotations…)
 //
 // Permissions belong to a role (Sales / front desk, Designer…), not to a
 // person. The admin changes them in User settings; everyone with that role
@@ -24,9 +24,24 @@ export const PERMISSION_GROUPS = [
     items: [
       { key: 'dashboard.view', kind: 'menu', label: 'Open the dashboard' },
       { key: 'dashboard.sales', kind: 'data', label: 'Sales: counter sales, quotes waiting for a reply, payments to chase' },
-      { key: 'dashboard.money', kind: 'data', label: 'Money: revenue by month, profit per project, outstanding and overdue' },
-      { key: 'dashboard.projects', kind: 'data', label: 'Projects: jobs by stage and deadlines this week' },
-      { key: 'dashboard.stock', kind: 'data', label: 'Stock: low-stock items and materials to prepare' },
+      { key: 'dashboard.money', kind: 'data', label: 'Money: revenue by month, outstanding and overdue' },
+      { key: 'dashboard.stock', kind: 'data', label: 'Stock: low-stock items' },
+    ],
+  },
+  {
+    module: 'jobs',
+    label: 'Jobs',
+    items: [
+      { key: 'jobs.view', kind: 'menu', label: 'Open Jobs' },
+      { key: 'jobs.all', kind: 'data', label: 'See every job (off: only jobs they’re on: started it, on a site visit, made the quote or on the installation team)' },
+      { key: 'jobs.create', kind: 'action', label: 'Start new jobs and enquiries' },
+      { key: 'jobs.book', kind: 'action', label: 'Book site visits (date, time and team)' },
+      { key: 'jobs.visits', kind: 'action', label: 'Do site visits: mark done, add rooms, photos, brief, problems, notes, client signature' },
+      { key: 'jobs.design', kind: 'action', label: 'Design and materials: add design files and plan materials' },
+      { key: 'jobs.lost', kind: 'action', label: 'Mark jobs lost and reopen them' },
+      { key: 'jobs.materials', kind: 'action', label: 'Order and receive custom-made materials (adding materials to the quote also needs Edit quotations)' },
+      { key: 'jobs.installation', kind: 'action', label: 'Installation: team and dates, notes, photos, mark finished' },
+      { key: 'jobs.handover', kind: 'action', label: 'Handover: checklist, photos and the client’s sign-off' },
     ],
   },
   {
@@ -34,7 +49,7 @@ export const PERMISSION_GROUPS = [
     label: 'Clients',
     items: [
       { key: 'clients.view', kind: 'menu', label: 'Open Clients' },
-      { key: 'clients.all', kind: 'data', label: 'See every client (off: only clients of their own projects)' },
+      { key: 'clients.all', kind: 'data', label: 'See every client (off: only clients of their own quotations)' },
       { key: 'clients.create', kind: 'action', label: 'Add new clients and leads' },
       { key: 'clients.edit', kind: 'action', label: 'Edit client details' },
       { key: 'clients.delete', kind: 'action', label: 'Delete clients that have no quotes or sales' },
@@ -46,32 +61,14 @@ export const PERMISSION_GROUPS = [
     label: 'Quotations',
     items: [
       { key: 'quotes.view', kind: 'menu', label: 'Open Quotations' },
-      { key: 'quotes.all', kind: 'data', label: 'See every quotation (off: only their own and their projects’)' },
-      { key: 'quotes.create', kind: 'action', label: 'Start new quotations' },
+      { key: 'quotes.all', kind: 'data', label: 'See every quotation (off: only their own)' },
+      { key: 'quotes.create', kind: 'action', label: 'Make quotations from a job' },
       { key: 'quotes.edit', kind: 'action', label: 'Edit quotations' },
       { key: 'quotes.prices', kind: 'action', label: 'Set prices and discounts (off: prices come from Inventory)' },
       { key: 'quotes.send', kind: 'action', label: 'Send to the client and mark approved or rejected' },
-      { key: 'quotes.costs', kind: 'data', label: 'See cost price and margin per line' },
+      { key: 'quotes.costs', kind: 'data', label: 'See cost price and margin per line, and enter job costs in Work' },
       { key: 'quotes.delete', kind: 'action', label: 'Delete draft quotations' },
       { key: 'quotes.maxDiscount', kind: 'limit', label: 'Largest discount they can give (%)' },
-    ],
-  },
-  {
-    module: 'projects',
-    label: 'Projects',
-    items: [
-      { key: 'projects.view', kind: 'menu', label: 'Open Projects' },
-      { key: 'projects.all', kind: 'data', label: 'See every project (off: only projects they’re assigned to)' },
-      { key: 'projects.create', kind: 'action', label: 'Start a project from an approved quotation' },
-      { key: 'projects.edit', kind: 'action', label: 'Edit project details (name, site, dates)' },
-      { key: 'projects.team', kind: 'action', label: 'Assign the designer and installation team' },
-      { key: 'projects.stages', kind: 'action', label: 'Move stages and fill in stage details' },
-      { key: 'projects.records', kind: 'action', label: 'Add measurements, photos and notes' },
-      { key: 'projects.materials', kind: 'action', label: 'Edit materials: add, reserve and issue' },
-      { key: 'projects.designs', kind: 'data', label: 'See design files and site photos' },
-      { key: 'projects.contact', kind: 'data', label: 'See the client’s contact details' },
-      { key: 'projects.billing', kind: 'data', label: 'See quote total, invoices and balance' },
-      { key: 'projects.costs', kind: 'data', label: 'See material cost, installation cost and profit' },
     ],
   },
   {
@@ -105,9 +102,9 @@ export const PERMISSION_GROUPS = [
     label: 'Invoices and payments',
     items: [
       { key: 'invoices.view', kind: 'menu', label: 'Open Invoices and payments' },
-      { key: 'invoices.raise', kind: 'action', label: 'Raise progress invoices and set advance amounts' },
+      { key: 'invoices.raise', kind: 'action', label: 'Raise invoices and set advance amounts' },
       { key: 'invoices.payments', kind: 'action', label: 'Record payments and print receipts' },
-      { key: 'invoices.cancel', kind: 'action', label: 'Cancel unpaid progress invoices' },
+      { key: 'invoices.cancel', kind: 'action', label: 'Cancel unpaid invoices' },
       { key: 'invoices.totals', kind: 'data', label: 'See money totals (outstanding, overdue, received)' },
     ],
   },
@@ -124,9 +121,9 @@ export const PERMISSION_GROUPS = [
     label: 'Reports',
     items: [
       { key: 'reports.view', kind: 'menu', label: 'Open Reports' },
-      { key: 'reports.sales', kind: 'data', label: 'Sales report: counter sales, project invoices, money received' },
-      { key: 'reports.costing', kind: 'data', label: 'Project costing report: materials and installation costs' },
-      { key: 'reports.profit', kind: 'data', label: 'Project profit report and profit summary' },
+      { key: 'reports.sales', kind: 'data', label: 'Sales report: counter sales, quotation invoices, money received' },
+      { key: 'reports.costing', kind: 'data', label: 'Project costing report: what each job has cost' },
+      { key: 'reports.profit', kind: 'data', label: 'Project profit report: income against cost per job' },
       { key: 'reports.debtors', kind: 'data', label: 'Debtor balances: what clients owe, by age' },
       { key: 'reports.creditors', kind: 'data', label: 'Creditor balances: what the studio owes suppliers' },
       { key: 'reports.download', kind: 'action', label: 'Download reports (Excel CSV and PDF)' },
@@ -142,9 +139,9 @@ export const REPORT_KEYS = PERMISSION_GROUPS.find((g) => g.module === 'reports')
 // The sidebar module each permission group opens, for the menu level.
 export const MODULE_VIEW_KEY = {
   dashboard: 'dashboard.view',
+  jobs: 'jobs.view',
   clients: 'clients.view',
   quotations: 'quotes.view',
-  projects: 'projects.view',
   pos: 'pos.view',
   inventory: 'inventory.view',
   invoices: 'invoices.view',
@@ -184,6 +181,11 @@ export const DEFAULT_ROLES = [
       ...on(
         'dashboard.view',
         'dashboard.sales',
+        'jobs.view',
+        'jobs.all',
+        'jobs.create',
+        'jobs.book',
+        'jobs.lost',
         'clients.view',
         'clients.all',
         'clients.create',
@@ -195,12 +197,6 @@ export const DEFAULT_ROLES = [
         'quotes.edit',
         'quotes.prices',
         'quotes.send',
-        'projects.view',
-        'projects.all',
-        'projects.create',
-        'projects.designs',
-        'projects.contact',
-        'projects.billing',
         'pos.view',
         'pos.sell',
         'pos.discount',
@@ -219,22 +215,24 @@ export const DEFAULT_ROLES = [
   {
     id: 'designer',
     label: 'Designer',
-    about: 'Visits sites, measures, designs and moves their own projects forward.',
+    about: 'Visits sites, measures and designs.',
     canLogin: true,
     permissions: {
       ...on(
         'dashboard.view',
-        'dashboard.projects',
+        'dashboard.sales',
+        'jobs.view',
+        'jobs.create',
+        'jobs.book',
+        'jobs.visits',
+        'jobs.design',
+        'jobs.materials',
+        'jobs.installation',
+        'jobs.handover',
         'clients.view',
         'quotes.view',
         'quotes.create',
         'quotes.edit',
-        'projects.view',
-        'projects.edit',
-        'projects.stages',
-        'projects.records',
-        'projects.designs',
-        'projects.contact',
         'inventory.view',
         'staff.view',
         'staff.contact',
@@ -245,15 +243,14 @@ export const DEFAULT_ROLES = [
   {
     id: 'storekeeper',
     label: 'Storekeeper',
-    about: 'Receives stock, keeps counts right and prepares materials for jobs.',
+    about: 'Receives stock and keeps counts right.',
     canLogin: true,
     permissions: {
       ...on(
         'dashboard.view',
         'dashboard.stock',
-        'projects.view',
-        'projects.all',
-        'projects.materials',
+        'jobs.view',
+        'jobs.materials',
         'inventory.view',
         'inventory.stock',
         'inventory.alerts',
@@ -265,9 +262,11 @@ export const DEFAULT_ROLES = [
   {
     id: 'installer',
     label: 'Installer',
-    about: 'Fits the work on site. Listed on project teams; no login.',
+    about: 'Fits the work on site. No login.',
     canLogin: false,
-    permissions: { 'quotes.maxDiscount': 0 },
+    // Ready for when installers get a login: their own jobs' installation
+    // and handover, nothing else.
+    permissions: { ...on('jobs.view', 'jobs.installation', 'jobs.handover'), 'quotes.maxDiscount': 0 },
   },
 ]
 
@@ -279,16 +278,22 @@ export function roleAllows(role, key) {
 }
 
 // How a role's access to a module reads in one word, for the overview table
-// in User settings: Full, Edit, View, Own, Materials or —.
+// in User settings: Full, Edit, View, Own or —.
 export function moduleSummary(role, module) {
   const can = (k) => roleAllows(role, k) === true || (typeof roleAllows(role, k) === 'number' && roleAllows(role, k) > 0)
   if (role.locked) return 'Full'
   switch (module) {
     case 'dashboard': {
       if (!can('dashboard.view')) return '—'
-      const parts = ['sales', 'money', 'projects', 'stock'].filter((p) => can(`dashboard.${p}`))
-      if (parts.length === 4) return 'Full'
+      const parts = ['sales', 'money', 'stock'].filter((p) => can(`dashboard.${p}`))
+      if (parts.length === 3) return 'Full'
       return parts.length ? parts.map((p) => p[0].toUpperCase() + p.slice(1)).join(', ') : 'Empty'
+    }
+    case 'jobs': {
+      if (!can('jobs.view')) return '—'
+      const does = ['create', 'book', 'visits', 'design', 'lost', 'materials', 'installation', 'handover'].filter((k) => can(`jobs.${k}`))
+      if (!can('jobs.all')) return does.length ? 'Own, edit' : 'Own'
+      return does.length === 8 ? 'Full' : does.length ? 'Edit' : 'View'
     }
     case 'clients':
       if (!can('clients.view')) return '—'
@@ -298,13 +303,6 @@ export function moduleSummary(role, module) {
       if (!can('quotes.view')) return '—'
       if (!can('quotes.all')) return can('quotes.edit') ? 'Own, drafts' : 'Own'
       return can('quotes.edit') ? (can('quotes.delete') ? 'Full' : 'Edit') : 'View'
-    case 'projects':
-      if (!can('projects.view')) return '—'
-      if (!can('projects.all')) return can('projects.stages') ? 'Own, edit' : 'Own'
-      if (can('projects.edit') && can('projects.stages') && can('projects.materials')) return 'Full'
-      if (can('projects.materials') && !can('projects.stages')) return 'Materials'
-      if (can('projects.stages') || can('projects.edit')) return 'Edit'
-      return can('projects.create') ? 'View, start new' : 'View'
     case 'pos':
       if (!can('pos.view')) return '—'
       if (can('pos.void') && can('pos.prices')) return 'Full'
@@ -330,4 +328,17 @@ export function moduleSummary(role, module) {
     default:
       return '—'
   }
+}
+
+// Saved roles were set before some permissions existed. A permission a
+// saved role has never had a value for takes the default role's value, so
+// adding permissions doesn't switch things off for everyone.
+export function withNewPermissions(savedRoles) {
+  return savedRoles.map((role) => {
+    const base = DEFAULT_ROLES.find((d) => d.id === role.id)
+    if (!base || role.locked) return role
+    const missing = PERMISSION_KEYS.filter((k) => !(k in (role.permissions ?? {})))
+    if (!missing.length) return role
+    return { ...role, permissions: { ...role.permissions, ...Object.fromEntries(missing.map((k) => [k, base.permissions[k] ?? false])) } }
+  })
 }

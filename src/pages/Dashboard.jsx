@@ -1,18 +1,16 @@
-import { AlertTriangle, XCircle, LayoutDashboard } from 'lucide-react'
+import { AlertTriangle, XCircle, LayoutDashboard, Plus, CalendarPlus, FileText, ShoppingBag, Send, HandCoins, Clock, Package } from 'lucide-react'
 import PageHeader from '../components/PageHeader.jsx'
 import Badge from '../components/Badge.jsx'
 import Link from '../components/RecordLink.jsx'
 import StaffLink from '../components/StaffLink.jsx'
-import ProgressBar from '../components/ProgressBar.jsx'
 import { useData } from '../data/DataContext.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { formatDate, formatMoney, todayIso, todayLong } from '../utils/format.js'
 import { ALL_BRANCHES } from '../modules.js'
 import { quoteTotals } from '../quotations/quoteFields.js'
 import { invoiceBalance } from '../data/links.js'
-import { progressOf, currentStageLabel } from '../projects/projectFields.js'
-import { ChartCard, ColumnChart, BarList, StatTile, Meter, Legend, compact } from '../dashboard/charts.jsx'
-import { salesSection, moneySection, projectsSection, stockSection } from '../dashboard/dashboardData.js'
+import { ChartCard, ColumnChart, BarList, StatTile, Meter, Legend } from '../dashboard/charts.jsx'
+import { salesSection, moneySection, stockSection } from '../dashboard/dashboardData.js'
 
 const SERIES_1 = 'var(--series-1)'
 const SERIES_2 = 'var(--series-2)'
@@ -127,19 +125,19 @@ function SalesBlock({ s, open, canOpen, onOpenRecord }) {
   )
 }
 
-// --- Money: revenue, received, profit per project ------------------------
+// --- Money: revenue and received --------------------------------------------
 
-function MoneyBlock({ m, open }) {
+function MoneyBlock({ m }) {
   const series = [
     { name: 'Invoiced', color: SERIES_1, values: m.invoiced },
     { name: 'Received', color: SERIES_2, values: m.received },
   ]
   return (
     <>
-      <SectionTitle note="Invoices issued and money received, and what each project earns">Money</SectionTitle>
+      <SectionTitle note="Invoices issued and money received">Money</SectionTitle>
       <div className="dash-grid">
         <ChartCard
-          className="dash-span-2"
+          className="dash-span-3"
           title="Invoiced and received, last 6 months"
           subtitle="LKR per month"
           legend={<Legend series={series} />}
@@ -154,97 +152,12 @@ function MoneyBlock({ m, open }) {
             format={formatMoney}
           />
         </ChartCard>
-        <ChartCard
-          title="Profit per project"
-          subtitle="Quote and extras less materials and installation"
-          table={{
-            columns: ['Project', 'Income', 'Profit', 'Margin'],
-            rows: m.profits.map((p) => [`${p.project.id} ${p.project.name}`, formatMoney(p.income), formatMoney(p.profit), `${p.margin}%`]),
-          }}
-        >
-          {m.profits.length ? (
-            <BarList
-              rows={m.profits.slice(0, 7).map((p) => ({
-                key: p.project.id,
-                label: p.project.name,
-                sub: `${p.margin}% margin`,
-                value: p.profit,
-                onClick: open('projects', p.project.id),
-              }))}
-              format={(v) => (v < 0 ? `−${compact(-v)}` : compact(v))}
-            />
-          ) : (
-            <p className="card-empty">No projects yet.</p>
-          )}
-        </ChartCard>
       </div>
     </>
   )
 }
 
-// --- Projects: where every job is and what's due --------------------------
-
-function ProjectsBlock({ p, own, open, onOpenRecord }) {
-  const stageRows = p.byStage.map((s) => ({ key: s.key, label: s.label, sub: s.projects.map((x) => x.id).join(', ') || 'None', value: s.projects.length }))
-  return (
-    <>
-      <SectionTitle note={own ? 'Only the projects you’re on' : 'Every live project'}>{own ? 'My projects' : 'Projects'}</SectionTitle>
-      <div className="dash-grid">
-        <ChartCard
-          title="Live projects by stage"
-          subtitle="Number of projects at each stage"
-          table={{ columns: ['Stage', 'Projects', 'Which'], rows: p.byStage.map((s) => [s.label, s.projects.length, s.projects.map((x) => x.id).join(', ') || '—']) }}
-        >
-          <BarList rows={stageRows} format={(v) => String(v)} />
-        </ChartCard>
-        <ListCard
-          title="Due this week or late"
-          subtitle="Handover due in the next 7 days"
-          count={p.deadlines.length}
-          empty="Nothing due in the next 7 days."
-        >
-          <ul className="dash-list">
-            {p.deadlines.map(({ project, late, client }) => (
-              <li key={project.id}>
-                <div>
-                  <Link onClick={open('projects', project.id)}>
-                    {project.id} · {project.name}
-                  </Link>
-                  <div className="cell-sub">
-                    {client?.name} · <StaffLink id={project.designerId} onOpenRecord={onOpenRecord} />
-                  </div>
-                </div>
-                <span className={`dash-list-value${late ? ' is-overdue' : ''}`}>
-                  {late && <AlertTriangle size={13} strokeWidth={2} />}
-                  {late ? 'Late · ' : ''}
-                  {formatDate(project.dueDate)}
-                </span>
-              </li>
-            ))}
-          </ul>
-        </ListCard>
-        <ListCard title="Progress" subtitle="Live projects, furthest along first" count={p.active.length} empty="No live projects.">
-          <ul className="dash-list">
-            {[...p.active]
-              .sort((a, b) => progressOf(b) - progressOf(a))
-              .slice(0, 6)
-              .map((project) => (
-                <li key={project.id} className="dash-progress">
-                  <div>
-                    <Link onClick={open('projects', project.id)}>{project.name}</Link>
-                    <div className="cell-sub">{currentStageLabel(project)}</div>
-                  </div>
-                  <ProgressBar value={progressOf(project)} />
-                </li>
-              ))}
-          </ul>
-        </ListCard>
-      </div>
-    </>
-  )
-}
-
-// --- Stock: what's running out and what to get ready ----------------------
+// --- Stock: what's running out and what moved -----------------------------
 
 function StockBlock({ st, open, branch }) {
   const series = [
@@ -253,11 +166,11 @@ function StockBlock({ st, open, branch }) {
   ]
   return (
     <>
-      <SectionTitle note="Low stock, materials for projects and stock movements">Stock</SectionTitle>
+      <SectionTitle note="Low stock and stock movements">Stock</SectionTitle>
       <div className="dash-grid dash-grid-2">
         <ListCard
           title="Low or out of stock"
-          subtitle="Available after project reservations, against the alert level"
+          subtitle="In stock, against the alert level"
           count={st.low.length}
           empty="Everything is above its alert level."
         >
@@ -285,30 +198,7 @@ function StockBlock({ st, open, branch }) {
             })}
           </ul>
         </ListCard>
-        <ListCard
-          title="Materials to prepare"
-          subtitle="Not issued yet, earliest needed first"
-          count={st.toPrepare.length}
-          empty="No materials waiting for live projects."
-        >
-          <ul className="dash-list">
-            {st.toPrepare.slice(0, 7).map(({ project, material, info, neededBy }, i) => (
-              <li key={`${project.id}-${i}`}>
-                <div>
-                  {info.item ? <Link onClick={open('inventory', material.sku)}>{info.name}</Link> : `${info.name} (custom)`}
-                  <div className="cell-sub">
-                    {material.qty} {info.unit} for <Link onClick={open('projects', project.id)}>{project.id}</Link> · {material.status}
-                  </div>
-                </div>
-                <span className="dash-list-value">{neededBy ? formatDate(neededBy) : '—'}</span>
-              </li>
-            ))}
-          </ul>
-        </ListCard>
-      </div>
-      <div className="dash-grid">
         <ChartCard
-          className="dash-span-3"
           title="Stock movements, last 14 days"
           subtitle="Number of movements per day"
           legend={<Legend series={series} />}
@@ -328,8 +218,8 @@ function StockBlock({ st, open, branch }) {
 }
 
 // The dashboard shows only the sections the person's role has (set in User
-// settings): Sales, Money, Projects and Stock. Everything follows the branch
-// picked in the sidebar, and a designer's projects are only their own.
+// settings): Sales, Money and Stock. Everything follows the branch picked in
+// the sidebar.
 export default function Dashboard({ branch, onOpenRecord }) {
   const data = useData()
   const auth = useAuth()
@@ -337,47 +227,58 @@ export default function Dashboard({ branch, onOpenRecord }) {
   const show = {
     sales: auth.can('dashboard.sales'),
     money: auth.can('dashboard.money'),
-    projects: auth.can('dashboard.projects'),
     stock: auth.can('dashboard.stock'),
   }
   const open = (module, id) => () => onOpenRecord(module, id)
   const canOpen = (module) => auth.can(`${module}.view`)
 
   const s = show.sales ? salesSection(data, auth, branch, today) : null
-  const m = show.money ? moneySection(data, auth, branch, today) : null
-  const p = show.projects ? projectsSection(data, auth, branch, today) : null
-  const st = show.stock ? stockSection(data, auth, branch, today) : null
-  const own = !auth.can('projects.all')
+  const m = show.money ? moneySection(data, branch, today) : null
+  const st = show.stock ? stockSection(data, branch, today) : null
   const where = branch === ALL_BRANCHES ? 'Both branches' : branch
 
   const tiles = [
-    s && { label: 'Counter sales today', value: formatMoney(s.todayTotal), note: `${s.todayCount} ${s.todayCount === 1 ? 'sale' : 'sales'}`, onClick: canOpen('pos') ? open('pos') : null },
-    s && { label: 'Quotes waiting for a reply', value: String(s.waiting.length), note: formatMoney(s.waitingValue), onClick: open('quotations') },
-    m && { label: 'Received this month', value: formatMoney(m.totals.receivedThisMonth), note: `${formatMoney(m.totals.invoicedThisMonth)} invoiced`, onClick: open('invoices') },
+    s && { icon: ShoppingBag, label: 'Counter sales today', value: formatMoney(s.todayTotal), note: `${s.todayCount} ${s.todayCount === 1 ? 'sale' : 'sales'}`, onClick: canOpen('pos') ? open('pos') : null },
+    s && { icon: Send, label: 'Quotes waiting for a reply', value: String(s.waiting.length), note: formatMoney(s.waitingValue), onClick: open('quotations') },
+    m && { icon: HandCoins, tone: 'good', label: 'Received this month', value: formatMoney(m.totals.receivedThisMonth), note: `${formatMoney(m.totals.invoicedThisMonth)} invoiced`, onClick: open('invoices') },
     m && {
+      icon: Clock,
       label: 'Outstanding',
       value: formatMoney(m.totals.outstanding),
       note: m.totals.overdue ? `${formatMoney(m.totals.overdue)} overdue` : 'Nothing overdue',
       tone: m.totals.overdue ? 'owed' : null,
       onClick: open('invoices'),
     },
-    p && { label: own ? 'My live projects' : 'Live projects', value: String(p.active.length), note: `${p.completed} completed`, onClick: open('projects') },
-    p && {
-      label: 'Due this week',
-      value: String(p.deadlines.length),
-      note: p.late ? `${p.late} late` : 'None late',
-      tone: p.late ? 'owed' : null,
-      onClick: open('projects'),
-    },
-    st && { label: 'Low or out of stock', value: String(st.low.length), note: `${st.low.filter((r) => r.worst.status === 'Out of stock').length} out of stock`, onClick: open('inventory') },
-    st && { label: 'Materials to prepare', value: String(st.toPrepare.length), note: `for ${new Set(st.toPrepare.map((r) => r.project.id)).size} projects`, onClick: canOpen('projects') ? open('projects') : null },
+    st && { icon: Package, tone: st.low.length ? 'warn' : null, label: 'Low or out of stock', value: String(st.low.length), note: `${st.low.filter((r) => r.worst.status === 'Out of stock').length} out of stock`, onClick: open('inventory') },
   ].filter(Boolean)
 
-  const nothing = !show.sales && !show.money && !show.projects && !show.stock
+  const nothing = !show.sales && !show.money && !show.stock
 
   return (
-    <>
-      <PageHeader title={`Good day, ${auth.user.name.split(' ')[0]}`} subtitle={`${todayLong()} · ${where}`} />
+    <div className="dash-page" style={{ "--banner-photo": "url(/photos/banner.jpg)" }}>
+      <PageHeader title={`Good day, ${auth.user.name.split(' ')[0]}`} subtitle={`${todayLong()} · ${where}`}>
+        {/* Shortcuts into the New job form, with how to start already picked. */}
+        {auth.can('jobs.create') && (
+          <>
+            <button type="button" className="btn" onClick={() => onOpenRecord('jobs', null, { newJob: 'none' })}>
+              <Plus size={15} strokeWidth={2} />
+              New enquiry
+            </button>
+            {auth.can('jobs.book') && (
+              <button type="button" className="btn" onClick={() => onOpenRecord('jobs', null, { newJob: 'visit' })}>
+                <CalendarPlus size={15} strokeWidth={1.75} />
+                Book a site visit
+              </button>
+            )}
+            {auth.can('quotes.create') && (
+              <button type="button" className="btn btn-primary" onClick={() => onOpenRecord('jobs', null, { newJob: 'quote' })}>
+                <FileText size={15} strokeWidth={1.75} />
+                New quotation
+              </button>
+            )}
+          </>
+        )}
+      </PageHeader>
 
       {nothing ? (
         <div className="no-access">
@@ -392,11 +293,10 @@ export default function Dashboard({ branch, onOpenRecord }) {
             ))}
           </section>
           {s && <SalesBlock s={s} open={open} canOpen={canOpen} onOpenRecord={onOpenRecord} />}
-          {m && <MoneyBlock m={m} open={open} />}
-          {p && <ProjectsBlock p={p} own={own} open={open} onOpenRecord={onOpenRecord} />}
+          {m && <MoneyBlock m={m} />}
           {st && <StockBlock st={st} open={open} branch={branch} />}
         </div>
       )}
-    </>
+    </div>
   )
 }

@@ -6,13 +6,13 @@ import PageHeader from './components/PageHeader.jsx'
 import Dashboard from './pages/Dashboard.jsx'
 import Clients from './pages/Clients.jsx'
 import Quotations from './pages/Quotations.jsx'
-import Projects from './pages/Projects.jsx'
 import Pos from './pages/Pos.jsx'
 import Inventory from './pages/Inventory.jsx'
 import Invoices from './pages/Invoices.jsx'
 import Staff from './pages/Staff.jsx'
 import Settings from './pages/Settings.jsx'
 import Reports from './pages/Reports.jsx'
+import Jobs from './pages/Jobs.jsx'
 import Login from './pages/Login.jsx'
 import { useAuth } from './auth/AuthContext.jsx'
 import { MODULE_VIEW_KEY } from './auth/permissions.js'
@@ -44,8 +44,7 @@ function Workspace() {
   const [visit, setVisit] = useState(0)
   // A record to open straight away when a page loads, e.g. a quote clicked
   // on a client's page: { module: 'quotations', id: 'QT-0012' }. It can carry
-  // a filter instead, e.g. Inventory showing only the items on one quote, or
-  // Projects opening a new project from a quote ({ fromQuote: 'QT-0016' }).
+  // a filter instead, e.g. Inventory showing only the items on one quote.
   const [target, setTarget] = useState(null)
   // A short message, e.g. when a link leads somewhere this role can't go.
   const [notice, setNotice] = useState('')
@@ -87,9 +86,9 @@ function Workspace() {
   // Pages that have their own search. Typing anywhere else searches the first
   // of these the person can open.
   const searchable = {
-    clients: 'Search clients, IDs, projects',
+    jobs: 'Search jobs, clients, quotes',
+    clients: 'Search clients, IDs',
     quotations: 'Search quotes, titles, clients',
-    projects: 'Search projects, clients, designers',
     pos: 'Search sales, items, customers',
     inventory: 'Search SKUs, items, categories',
     invoices: 'Search invoices, receipts, clients',
@@ -116,9 +115,9 @@ function Workspace() {
     )
   else if (active === 'dashboard') page = <Dashboard branch={branch} onOpenRecord={openRecord} />
   else if (active === 'reports') page = <Reports branch={branch} />
+  else if (active === 'jobs') page = <Jobs {...props} />
   else if (active === 'clients') page = <Clients {...props} />
   else if (active === 'quotations') page = <Quotations {...props} />
-  else if (active === 'projects') page = <Projects {...props} />
   else if (active === 'pos') page = <Pos {...props} />
   else if (active === 'inventory') page = <Inventory {...props} />
   else if (active === 'invoices') page = <Invoices {...props} />

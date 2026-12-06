@@ -1,8 +1,9 @@
-import { useState } from 'react'
-import { ArrowLeft, Minus, Plus, X, Search } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowLeft, Minus, Plus, X, Search, ShoppingBasket } from 'lucide-react'
 import PageHeader from '../components/PageHeader.jsx'
 import Field from '../components/Field.jsx'
 import { useData } from '../data/DataContext.jsx'
+import { ProductThumb } from '../components/Photo.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { visibleClients } from '../auth/visibility.js'
 import { productsForPos, checkSaleAgainstStock } from '../data/links.js'
@@ -45,6 +46,15 @@ export default function Checkout({ branch, onCancel, onComplete }) {
   }))
   const [filter, setFilter] = useState('')
   const [submitted, setSubmitted] = useState(false)
+  // Whether the basket is on screen: the phone's View basket bar hides then.
+  const [cartInView, setCartInView] = useState(false)
+  useEffect(() => {
+    const cart = document.getElementById('checkout-cart')
+    if (!cart || !('IntersectionObserver' in window)) return
+    const watch = new IntersectionObserver(([e]) => setCartInView(e.isIntersecting), { threshold: 0.05 })
+    watch.observe(cart)
+    return () => watch.disconnect()
+  }, [])
 
   // Showroom items are the Inventory items, with what's free at this branch.
   const products = productsForPos(data, sale.branch)
@@ -52,12 +62,12 @@ export default function Checkout({ branch, onCancel, onComplete }) {
 
   const closedDay = !!(sale.branch && findCashUp(data.cashUps, sale.branch, sale.date))
   const errors = validateSale(sale, data.sales, closedDay)
-  // The reservation rule: a line can't use stock held for a project. These
-  // show straight away under the line, and block the sale.
+  // The stock rule: a line can't use more than the branch has. These show
+  // straight away under the line, and block the sale.
   const stockProblems = Object.fromEntries(
     (sale.branch ? checkSaleAgainstStock(data, sale) : []).map((p) => [p.sku, p.message]),
   )
-  if (Object.keys(stockProblems).length) errors.stock = 'Some items don’t have enough free stock at this branch.'
+  if (Object.keys(stockProblems).length) errors.stock = 'Some items don’t have enough stock at this branch.'
   const errorFor = (key) => (submitted ? errors[key] : undefined)
   const t = saleTotals(sale)
 
@@ -112,6 +122,7 @@ export default function Checkout({ branch, onCancel, onComplete }) {
                     onClick={() => addProduct(p)}
                     disabled={soldOut}
                   >
+                    <ProductThumb item={data.inventory.find((i) => i.sku === p.sku)} size="tile" />
                     <span className="product-cat">{p.category}</span>
                     <span className="product-name">{p.name}</span>
                     <span className="product-price">
@@ -133,7 +144,7 @@ export default function Checkout({ branch, onCancel, onComplete }) {
           </div>
         </section>
 
-        <section className="card checkout-cart">
+        <section className="card checkout-cart" id="checkout-cart">
           <header className="card-head">
             <h2>Sale</h2>
             <span className="card-count">{t.itemCount} items</span>
@@ -230,7 +241,7 @@ export default function Checkout({ branch, onCancel, onComplete }) {
                       ) : (
                         sale.branch && (
                           <p className="cell-sub cart-stock">
-                            {freeAt(item.sku)} {item.unit} free at {sale.branch} (reserved stock not counted)
+                            {freeAt(item.sku)} {item.unit} in stock at {sale.branch}
                           </p>
                         )
                       ))}
@@ -342,6 +353,21 @@ export default function Checkout({ branch, onCancel, onComplete }) {
           </div>
         </section>
       </div>
+
+      {/* On a phone the basket sits below the items: this bar jumps to it. */}
+      {sale.items.length > 0 && !cartInView && (
+        <button
+          type="button"
+          className="basket-bar"
+          onClick={() => document.getElementById('checkout-cart')?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+        >
+          <ShoppingBasket size={18} strokeWidth={1.9} />
+          <span>
+            View basket · {t.itemCount} {t.itemCount === 1 ? 'item' : 'items'}
+          </span>
+          <strong>{formatMoney(t.total)}</strong>
+        </button>
+      )}
     </>
   )
 }

@@ -607,19 +607,6 @@
     "payments": []
   },
   {
-    "id": "INV-0184",
-    "type": "Final",
-    "quoteId": "QT-0019",
-    "saleId": "",
-    "date": "",
-    "dueDate": "",
-    "description": "",
-    "amount": 0,
-    "draft": true,
-    "cancelled": false,
-    "payments": []
-  },
-  {
     "id": "INV-0183",
     "type": "POS sale",
     "quoteId": "",
@@ -970,19 +957,6 @@
         "receivedById": "ST-0003"
       }
     ]
-  },
-  {
-    "id": "INV-0167",
-    "type": "Final",
-    "quoteId": "QT-0014",
-    "saleId": "",
-    "date": "",
-    "dueDate": "",
-    "description": "",
-    "amount": 0,
-    "draft": true,
-    "cancelled": false,
-    "payments": []
   },
   {
     "id": "INV-0166",
@@ -1424,19 +1398,6 @@
     ]
   },
   {
-    "id": "INV-0146",
-    "type": "Final",
-    "quoteId": "QT-0016",
-    "saleId": "",
-    "date": "",
-    "dueDate": "",
-    "description": "",
-    "amount": 0,
-    "draft": true,
-    "cancelled": false,
-    "payments": []
-  },
-  {
     "id": "INV-0145",
     "type": "Advance",
     "quoteId": "QT-0016",
@@ -1677,19 +1638,6 @@
         "receivedById": "ST-0003"
       }
     ]
-  },
-  {
-    "id": "INV-0134",
-    "type": "Final",
-    "quoteId": "QT-0012",
-    "saleId": "",
-    "date": "",
-    "dueDate": "",
-    "description": "",
-    "amount": 0,
-    "draft": true,
-    "cancelled": false,
-    "payments": []
   },
   {
     "id": "INV-0133",
@@ -4559,7 +4507,7 @@
       }
     ],
     "amount": 320000,
-    "description": "Final payment for PRJ-0004 · Fernando kitchen"
+    "description": "Final payment for quotation QT-0009 · Fernando kitchen"
   },
   {
     "id": "INV-0003",
@@ -4613,7 +4561,7 @@
       }
     ],
     "amount": 86000,
-    "description": "Final payment for PRJ-0003 · De Silva bedroom curtains"
+    "description": "Final payment for quotation QT-0008 · De Silva bedroom curtains"
   },
   {
     "id": "INV-0001",

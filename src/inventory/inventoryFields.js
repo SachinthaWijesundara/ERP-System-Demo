@@ -3,24 +3,18 @@ import { branches } from '../modules.js'
 export const INVENTORY_UNITS = ['sqft', 'sqm', 'm', 'ft', 'box', 'roll', 'litre', 'piece', 'set']
 
 // In: stock arrives (goods received, returns). Out: stock leaves (sold,
-// issued to a project, used). Adjustment: a correction after a count, damage.
+// issued for a job, used). Adjustment: a correction after a count, damage.
 export const MOVEMENT_TYPES = ['In', 'Out', 'Adjustment']
 
 const SKU = /^[A-Z0-9]+(-[A-Z0-9]+)+$/
 
 // --- Stock -------------------------------------------------------------
 
-// `item.reservations` is filled in from project materials by the data store.
-export function reservedAt(item, branch) {
-  return (item.reservations ?? []).filter((r) => r.branch === branch).reduce((sum, r) => sum + r.qty, 0)
-}
-
-// On hand: physically in the store. Reserved: set aside for projects.
-// Available: what's left for anyone else, including POS.
+// On hand: physically in the store. Available: what can be sold or issued,
+// including at POS. Nothing is set aside, so the two are the same.
 export function stockAt(item, branch) {
   const onHand = item.stock[branch] ?? 0
-  const reserved = reservedAt(item, branch)
-  return { onHand, reserved, available: onHand - reserved }
+  return { onHand, available: onHand }
 }
 
 // Adds up every branch, or returns one branch's figures.
@@ -29,15 +23,14 @@ export function stockFor(item, branch) {
   return branches.reduce(
     (sum, b) => {
       const s = stockAt(item, b)
-      return { onHand: sum.onHand + s.onHand, reserved: sum.reserved + s.reserved, available: sum.available + s.available }
+      return { onHand: sum.onHand + s.onHand, available: sum.available + s.available }
     },
-    { onHand: 0, reserved: 0, available: 0 },
+    { onHand: 0, available: 0 },
   )
 }
 
 // 'Out of stock' when nothing is available, 'Low stock' at or below the
-// alert level, otherwise 'In stock'. Judged on available, not on hand,
-// because reserved stock can't be sold.
+// alert level, otherwise 'In stock'.
 export function stockStatus(item, branch) {
   const { available } = stockAt(item, branch)
   if (available <= 0) return 'Out of stock'
@@ -59,18 +52,13 @@ export function margin(item) {
   return Math.round(((item.sellingPrice - item.costPrice) / item.sellingPrice) * 100)
 }
 
-// THE RESERVATION RULE. Can `qty` leave the store at `branch` without
-// touching stock reserved for projects? Used for POS sales and for "Out"
-// movements. Returns { ok, available, reserved, message }.
+// THE STOCK RULE. Can `qty` leave the store at `branch`? Used for POS sales
+// and for "Out" movements. Returns { ok, available, onHand, message }.
 export function canTakeOut(item, branch, qty) {
-  const { onHand, reserved, available } = stockAt(item, branch)
+  const { onHand, available } = stockAt(item, branch)
   const wanted = Number(qty) || 0
-  if (wanted <= available) return { ok: true, available, reserved, onHand, message: `Yes. ${available} ${item.unit} available.` }
-  const message =
-    reserved > 0
-      ? `No. Only ${Math.max(0, available)} ${item.unit} available; ${reserved} more are reserved for projects and can’t be sold.`
-      : `No. Only ${Math.max(0, available)} ${item.unit} in stock at ${branch}.`
-  return { ok: false, available, reserved, onHand, message }
+  if (wanted <= available) return { ok: true, available, onHand, message: `Yes. ${available} ${item.unit} available.` }
+  return { ok: false, available, onHand, message: `No. Only ${Math.max(0, available)} ${item.unit} in stock at ${branch}.` }
 }
 
 // --- Movements ---------------------------------------------------------
@@ -99,9 +87,8 @@ export function validateMovement(movement, item) {
     const check = canTakeOut(item, movement.branch, qty)
     if (!check.ok) errors.qty = check.message
   } else if (movement.type === 'Adjustment') {
-    const { onHand, reserved } = stockAt(item, movement.branch)
+    const { onHand } = stockAt(item, movement.branch)
     if (onHand + qty < 0) errors.qty = `That would leave less than zero. On hand is ${onHand}.`
-    else if (onHand + qty < reserved) errors.qty = `That would leave less than the ${reserved} reserved for projects.`
   }
   if (!movement.reference.trim()) errors.reference = 'Say what it was, e.g. GRN-1043 or Stock count.'
   return errors

@@ -1,13 +1,13 @@
 import { ArrowLeft, Pencil, Phone, Mail, MapPin, ChevronRight, Trash2, Lock } from 'lucide-react'
 import PageHeader from '../components/PageHeader.jsx'
 import Badge from '../components/Badge.jsx'
+import { Avatar } from '../components/Photo.jsx'
 import Card, { CardEmpty as Empty } from '../components/Card.jsx'
 import { useData } from '../data/DataContext.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
-import { canSeeClient, canSeeProject, canSeeQuote } from '../auth/visibility.js'
+import { canSeeClient, canSeeQuote } from '../auth/visibility.js'
 import {
   quotationsForClient,
-  projectsForClient,
   invoicesForClient,
   amountPaid,
   invoiceBalance,
@@ -15,11 +15,10 @@ import {
   balanceDue,
 } from '../data/links.js'
 import { quoteTotals } from '../quotations/quoteFields.js'
-import { currentStageLabel } from '../projects/projectFields.js'
 import { formatDate, formatMoney, todayIso } from '../utils/format.js'
 
-// `onOpenRecord(module, id)` jumps to that quote, project or invoice. The
-// quotes and projects listed are the ones the person's role lets them open;
+// `onOpenRecord(module, id)` jumps to that quote or invoice. The quotes
+// listed are the ones the person's role lets them open;
 // invoices and the balance need "see balances and payment history".
 export default function ClientDetail({ clientId, onBack, onEdit, onDeleted, onOpenRecord }) {
   const data = useData()
@@ -35,7 +34,7 @@ export default function ClientDetail({ clientId, onBack, onEdit, onDeleted, onOp
         </button>
         <div className="no-access">
           <Lock size={20} strokeWidth={1.5} />
-          <p>{client.id} isn’t one of your clients. Your role only shows clients from your own projects and quotations.</p>
+          <p>{client.id} isn’t one of your clients. Your role only shows clients from your own quotations.</p>
         </div>
       </>
     )
@@ -43,7 +42,6 @@ export default function ClientDetail({ clientId, onBack, onEdit, onDeleted, onOp
 
   const allQuotes = quotationsForClient(data, client.id)
   const quotes = auth.can('quotes.view') ? allQuotes.filter((q) => canSeeQuote(data, auth, q)) : []
-  const projects = projectsForClient(data, client.id).filter((p) => canSeeProject(auth, p))
   const invoices = invoicesForClient(data, client.id)
   const balance = balanceDue(data, client.id)
   const overdue = client.followUp && client.followUp < todayIso()
@@ -68,7 +66,15 @@ export default function ClientDetail({ clientId, onBack, onEdit, onDeleted, onOp
         Clients
       </button>
 
-      <PageHeader title={client.name} subtitle={client.id}>
+      <PageHeader
+        title={
+          <span className="title-with-avatar">
+            <Avatar person={client} />
+            {client.name}
+          </span>
+        }
+        subtitle={client.id}
+      >
         <Badge>{client.status}</Badge>
         {deletable && (
           <button type="button" className="btn" onClick={remove}>
@@ -152,52 +158,6 @@ export default function ClientDetail({ clientId, onBack, onEdit, onDeleted, onOp
           </Card>
           )}
 
-          {auth.can('projects.view') && (
-          <Card title="Projects" count={projects.length}>
-            {projects.length === 0 ? (
-              <Empty>No projects yet. A project appears here when one of this client’s quotes is approved.</Empty>
-            ) : (
-              <table className="table table-compact table-links">
-                <thead>
-                  <tr>
-                    <th>Project no.</th>
-                    <th>Name</th>
-                    <th>From quote</th>
-                    <th>Stage</th>
-                    <th />
-                  </tr>
-                </thead>
-                <tbody>
-                  {projects.map((p) => (
-                    <tr key={p.id} onClick={() => onOpenRecord('projects', p.id)} title={`Open ${p.id}`}>
-                      <td className="cell-main">{p.id}</td>
-                      <td>{p.name}</td>
-                      <td>
-                        {/* The source quote opens on its own, without opening the project. */}
-                        <button
-                          type="button"
-                          className="inline-link"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            onOpenRecord('quotations', p.quoteId)
-                          }}
-                        >
-                          {p.quoteId}
-                        </button>
-                      </td>
-                      <td>
-                        <Badge>{currentStageLabel(p)}</Badge>
-                      </td>
-                      <td className="link-arrow">
-                        <ChevronRight size={15} strokeWidth={1.75} />
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-          </Card>
-          )}
 
           {showBalance && (
           <Card title="Invoices and payments" count={invoices.length}>

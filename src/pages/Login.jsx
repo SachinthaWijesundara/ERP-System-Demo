@@ -2,6 +2,11 @@ import { useState } from 'react'
 import { Eye, EyeOff, LogIn } from 'lucide-react'
 import { useAuth } from '../auth/AuthContext.jsx'
 import logo from '../assets/immense-home-logo.png'
+import scene from '../assets/interior-scene.svg'
+
+// Put a photo at public/photos/sign-in.jpg and it shows here; until then a
+// drawn room is shown.
+const PHOTO = `url(/photos/sign-in.jpg), url(${scene})`
 
 // The sign-in screen. Accounts are made by the admin in User settings; there
 // is no way to sign up from here.
@@ -26,7 +31,14 @@ export default function Login() {
   }
 
   return (
-    <div className="login">
+    <div className="login has-photo">
+      <div className="login-photo" style={{ backgroundImage: PHOTO }}>
+        <div className="login-photo-text">
+          <strong>Interiors, from the first visit to the handover.</strong>
+          <span>Immense Home · Matara · Nugegoda</span>
+        </div>
+      </div>
+      <div className="login-side">
       <div className="login-panel">
         <div className="login-brand">
           <img className="login-logo" src={logo} alt="Immense Home" />
@@ -87,6 +99,7 @@ export default function Login() {
         </form>
 
         <p className="login-foot">Forgot your password? Ask the admin to reset it in User settings.</p>
+      </div>
       </div>
     </div>
   )

@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import Badge from '../components/Badge.jsx'
+import { ProductThumb } from '../components/Photo.jsx'
 import { useData } from '../data/DataContext.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { formatMoney } from '../utils/format.js'
 import { ALL_BRANCHES } from '../modules.js'
 import { stockFor, worstStatus, margin } from './inventoryFields.js'
 
-const FILTERS = ['All', 'Low stock', 'Out of stock', 'Reserved']
+const FILTERS = ['All', 'Low stock', 'Out of stock']
 
 function matches(item, query) {
   const q = query.trim().toLowerCase()
@@ -29,7 +30,6 @@ export default function ItemList({ query, branch, onlySkus, onOpen }) {
 
   const keep = (item, f) => {
     if (f === 'All') return true
-    if (f === 'Reserved') return stockFor(item, branch).reserved > 0
     const status = worstStatus(item, branch).status
     return f === 'Low stock' ? status === 'Low stock' : status === 'Out of stock'
   }
@@ -63,8 +63,6 @@ export default function ItemList({ query, branch, onlySkus, onOpen }) {
               {showCosts && <th className="num">Cost</th>}
               <th className="num">Selling</th>
               <th className="num">On hand</th>
-              <th className="num">Reserved</th>
-              <th className="num">Available</th>
               <th>Stock</th>
             </tr>
           </thead>
@@ -75,8 +73,13 @@ export default function ItemList({ query, branch, onlySkus, onOpen }) {
               return (
                 <tr key={item.sku} onClick={() => onOpen(item.sku)}>
                   <td>
-                    <div className="cell-main">{item.name}</div>
-                    <div className="cell-sub">{item.sku}</div>
+                    <div className="cell-with-thumb">
+                      <ProductThumb item={item} />
+                      <div>
+                        <div className="cell-main">{item.name}</div>
+                        <div className="cell-sub">{item.sku}</div>
+                      </div>
+                    </div>
                   </td>
                   <td>{item.category}</td>
                   {showCosts && <td className="num">{formatMoney(item.costPrice)}</td>}
@@ -84,11 +87,9 @@ export default function ItemList({ query, branch, onlySkus, onOpen }) {
                     {formatMoney(item.sellingPrice)}
                     {showCosts && <div className="cell-sub">{margin(item)}% margin</div>}
                   </td>
-                  <td className="num">
+                  <td className="num cell-main">
                     {s.onHand.toLocaleString('en-LK')} <span className="cell-sub">{item.unit}</span>
                   </td>
-                  <td className="num">{s.reserved ? s.reserved.toLocaleString('en-LK') : '—'}</td>
-                  <td className="num cell-main">{s.available.toLocaleString('en-LK')}</td>
                   <td>
                     <Badge>{worst.status}</Badge>
                     {allBranches && worst.status !== 'In stock' && <div className="cell-sub">at {worst.branch}</div>}
@@ -102,10 +103,7 @@ export default function ItemList({ query, branch, onlySkus, onOpen }) {
           <div className="empty">{query.trim() ? `No items match “${query.trim()}”.` : 'Nothing here.'}</div>
         )}
       </div>
-      <p className="table-note">
-        Available is on hand minus what’s reserved for projects. Only available stock can be sold at the counter.
-        {allBranches && ' Figures are both branches added together.'}
-      </p>
+      {allBranches && <p className="table-note">Figures are both branches added together.</p>}
     </>
   )
 }

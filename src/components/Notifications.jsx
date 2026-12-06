@@ -5,8 +5,8 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import { MODULE_VIEW_KEY } from '../auth/permissions.js'
 import { formatDate } from '../utils/format.js'
 
-// The bell in the top bar. Invoices created or changed automatically (quote
-// approved, project handed over, POS sale) show up here; clicking one opens it.
+// The bell in the top bar. Invoices created automatically (POS sale) show up
+// here; clicking one opens it.
 // Each person only sees notices about modules their role can open.
 export default function Notifications({ onOpenRecord }) {
   const data = useData()
@@ -46,7 +46,7 @@ export default function Notifications({ onOpenRecord }) {
             )}
           </div>
           {notices.length === 0 ? (
-            <p className="notify-empty">Nothing new. Invoices made by quotes, projects and the POS will show here.</p>
+            <p className="notify-empty">Nothing new. Invoices made by the POS will show here.</p>
           ) : (
             <ul className="notify-list">
               {notices.map((n) => (

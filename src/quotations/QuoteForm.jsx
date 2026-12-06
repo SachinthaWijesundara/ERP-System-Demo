@@ -6,8 +6,8 @@ import StaffLink from '../components/StaffLink.jsx'
 import { useData } from '../data/DataContext.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { visibleClients } from '../auth/visibility.js'
-import { productsForQuotes } from '../data/links.js'
-import { quoteApprovalLock } from '../data/billing.js'
+import { productsForQuotes, quoteBilling } from '../data/links.js'
+import { quoteStatusProblem, unpaidQuoteInvoices } from '../data/billing.js'
 import { formatMoney } from '../utils/format.js'
 import {
   QUOTE_STATUSES,
@@ -20,6 +20,7 @@ import {
   validateQuote,
   cleanQuote,
 } from './quoteFields.js'
+import { workConflicts } from '../jobs/jobFields.js'
 import QuoteTotals from './QuoteTotals.jsx'
 
 const sameSite = (a, b) => a && b && a.address === b.address && a.city === b.city
@@ -65,9 +66,21 @@ export default function QuoteForm({ initial, isNew, onCancel, onSave }) {
     t0.subtotal > 0 ? Math.ceil((t0.discount / t0.subtotal) * 100) : 0,
   )
   const errors = validateQuote(form, data.quotations, isNew, Math.max(maxDiscount, given))
-  // An approved quote can't be un-approved once a project or a payment depends on it.
-  const lock = !isNew && initial.status === 'Approved' ? quoteApprovalLock(data, initial) : null
-  if (lock && form.status !== 'Approved') errors.status = `Can’t change from Approved: ${lock}`
+  // The status rules every page shares (only the latest version, one
+  // approved quote per job, no going back once the client has paid).
+  const statusProblem = quoteStatusProblem(data, isNew ? null : initial, form)
+  if (statusProblem) errors.status = statusProblem
+  // Invoices already raised on this quote: the total can't go below them.
+  const invoiced = isNew ? 0 : quoteBilling(data, initial.id).invoiced
+  if (invoiced > 0 && quoteTotals(form).total < invoiced) {
+    errors.total = `${formatMoney(invoiced)} has already been invoiced on this quote, so its total can’t go below that.`
+  }
+  // A quote made from a job is for that job's client, and its site if the job has one.
+  const job = form.jobId ? data.jobs.find((j) => j.id === form.jobId) : null
+  // The approved quote of a job under way can't lose what's already been
+  // issued or ordered for it.
+  const used = !isNew && job && initial.status === 'Approved' && form.status === 'Approved' ? workConflicts(data, job, form) : []
+  if (used.length) errors.work = `Already used on ${job.id}, so these can’t be taken off or cut below that: ${used.join(', ')}.`
   const errorFor = (key) => (submitted ? errors[key] : undefined)
   const invalid = (key) => !!errorFor(key)
 
@@ -120,7 +133,11 @@ export default function QuoteForm({ initial, isNew, onCancel, onSave }) {
   function handleSubmit(e) {
     e.preventDefault()
     setSubmitted(true)
-    if (Object.keys(errors).length === 0) onSave(cleanQuote(form))
+    if (Object.keys(errors).length) return
+    // Moving away from Approved cancels the invoices nothing has been paid on.
+    const unpaid = !isNew && initial.status === 'Approved' && form.status !== 'Approved' ? unpaidQuoteInvoices(data, initial.id) : []
+    if (unpaid.length && !window.confirm(`${initial.id} will no longer be approved. Its unpaid ${unpaid.length === 1 ? 'invoice' : 'invoices'} (${unpaid.map((i) => i.id).join(', ')}) will be cancelled.`)) return
+    onSave(cleanQuote(form))
   }
 
   return (
@@ -167,7 +184,7 @@ export default function QuoteForm({ initial, isNew, onCancel, onSave }) {
               error={errors.status}
               hint={
                 canSend
-                  ? 'Approved opens the advance invoice, where you enter the advance. Moving away from Approved puts it back to draft.'
+                  ? 'Only the latest version can be approved, one per job. Moving away from Approved cancels its unpaid invoices.'
                   : 'Your role can’t send quotes or mark them approved.'
               }
             >
@@ -199,8 +216,8 @@ export default function QuoteForm({ initial, isNew, onCancel, onSave }) {
         <section className="form-section">
           <h2>Client and site</h2>
           <div className="form-grid">
-            <Field label="Client" error={errorFor('clientId')}>
-              <select value={form.clientId} onChange={chooseClient} aria-invalid={invalid('clientId')}>
+            <Field label="Client" error={errorFor('clientId')} hint={job ? `The client of job ${job.id}.` : undefined}>
+              <select value={form.clientId} onChange={chooseClient} disabled={!!job} aria-invalid={invalid('clientId')}>
                 <option value="">Choose a client…</option>
                 {clients.map((c) => (
                   <option key={c.id} value={c.id}>
@@ -209,11 +226,11 @@ export default function QuoteForm({ initial, isNew, onCancel, onSave }) {
                 ))}
               </select>
             </Field>
-            <Field label="Site" error={errorFor('site')} hint="Which of the client’s addresses the work is at.">
+            <Field label="Site" error={errorFor('site')} hint={job?.site ? `The site of job ${job.id}.` : 'Which of the client’s addresses the work is at.'}>
               <select
                 value={keepsOldSite ? 'saved' : siteIndex}
                 onChange={chooseSite}
-                disabled={!client}
+                disabled={!client || !!job?.site}
                 aria-invalid={invalid('site')}
               >
                 {!client && <option value={-1}>Choose a client first</option>}
@@ -458,6 +475,8 @@ export default function QuoteForm({ initial, isNew, onCancel, onSave }) {
               </Field>
             </div>
             <QuoteTotals quote={form} />
+            {errorFor('total') && <p className="field-error">{errorFor('total')}</p>}
+            {errorFor('work') && <p className="field-error">{errorFor('work')}</p>}
           </div>
         </section>
 

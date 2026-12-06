@@ -4,7 +4,7 @@ import { useData } from '../data/DataContext.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
 import {
   clientForInvoice,
-  projectForInvoice,
+  quoteForInvoice,
   invoiceBranch,
   invoiceStatus,
   invoiceBalance,
@@ -15,12 +15,12 @@ import { ALL_BRANCHES } from '../modules.js'
 import { INVOICE_STATUSES } from './invoiceFields.js'
 
 // True when the search text appears in the invoice or receipt numbers, the
-// client, the project or the description.
+// client, the quotation or the description.
 function matches(data, invoice, query) {
   const q = query.trim().toLowerCase()
   if (!q) return true
   const client = clientForInvoice(data, invoice)
-  const project = projectForInvoice(data, invoice)
+  const quote = quoteForInvoice(data, invoice)
   return [
     invoice.id,
     invoice.description,
@@ -28,8 +28,7 @@ function matches(data, invoice, query) {
     invoice.quoteId ?? '',
     invoice.saleId,
     client?.name ?? '',
-    project?.id ?? '',
-    project?.name ?? '',
+    quote?.title ?? '',
     ...invoice.payments.map((p) => p.id),
   ].some((t) => t.toLowerCase().includes(q))
 }
@@ -101,7 +100,7 @@ export default function InvoiceList({ query, branch, onOpen }) {
           <tbody>
             {rows.map((inv) => {
               const client = clientForInvoice(data, inv)
-              const project = projectForInvoice(data, inv)
+              const quote = quoteForInvoice(data, inv)
               const status = invoiceStatus(inv)
               return (
                 <tr key={inv.id} onClick={() => onOpen(inv.id)} className={inv.cancelled ? 'is-cancelled' : ''}>
@@ -117,8 +116,8 @@ export default function InvoiceList({ query, branch, onOpen }) {
                   </td>
                   {allBranches && <td>{invoiceBranch(data, inv)}</td>}
                   <td>
-                    <div>{project?.name ?? (inv.saleId ? `POS sale ${inv.saleId}` : inv.quoteId ? `Quote ${inv.quoteId}` : '—')}</div>
-                    <div className="cell-sub">{project?.id ?? (inv.saleId ? 'Counter' : '')}</div>
+                    <div>{quote?.title ?? (inv.saleId ? `POS sale ${inv.saleId}` : inv.quoteId ? `Quote ${inv.quoteId}` : '—')}</div>
+                    <div className="cell-sub">{quote?.id ?? (inv.saleId ? 'Counter' : '')}</div>
                   </td>
                   <td className={status === 'Overdue' ? 'is-overdue' : ''}>{inv.dueDate ? formatDate(inv.dueDate) : '—'}</td>
                   <td>

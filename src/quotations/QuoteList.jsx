@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { Plus } from 'lucide-react'
 import PageHeader from '../components/PageHeader.jsx'
 import Badge from '../components/Badge.jsx'
 import { staffName } from '../components/StaffLink.jsx'
@@ -22,9 +21,9 @@ function matches(data, quote, query) {
   )
 }
 
-// Without "see every quotation", only the quotes someone prepared and the
-// quotes behind their own projects are listed.
-export default function QuoteList({ query, branch, onOpen, onNew }) {
+// Without "see every quotation", only the quotes someone prepared are listed.
+// New quotes are made from a job (Make a quote), never from here.
+export default function QuoteList({ query, branch, onOpen }) {
   const data = useData()
   const auth = useAuth()
   const [status, setStatus] = useState('All')
@@ -42,16 +41,9 @@ export default function QuoteList({ query, branch, onOpen, onNew }) {
 
   return (
     <>
-      <PageHeader title={own ? 'My quotations' : 'Quotations'} subtitle={subtitle}>
-        {auth.can('quotes.create') && (
-          <button type="button" className="btn btn-primary" onClick={onNew}>
-            <Plus size={15} strokeWidth={2} />
-            New quotation
-          </button>
-        )}
-      </PageHeader>
+      <PageHeader title={own ? 'My quotations' : 'Quotations'} subtitle={subtitle} />
 
-      {own && <p className="table-note">Only the quotations you prepared and those behind your projects are listed.</p>}
+      {own && <p className="table-note">Only the quotations you prepared are listed.</p>}
 
       <div className="toolbar">
         <div className="tabs">

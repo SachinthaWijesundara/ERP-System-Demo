@@ -5,12 +5,12 @@ import Badge from '../components/Badge.jsx'
 import Link from '../components/RecordLink.jsx'
 import { useData } from '../data/DataContext.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
-import { canSeeProject, canSeeQuote } from '../auth/visibility.js'
+import { canSeeQuote } from '../auth/visibility.js'
 import { workForStaff } from '../data/links.js'
 import { formatDate, formatMoney } from '../utils/format.js'
 import { saleTotals } from '../pos/posFields.js'
-import { currentStageLabel } from '../projects/projectFields.js'
-import { roleOf, initials } from './staffFields.js'
+import { roleOf } from './staffFields.js'
+import { Avatar } from '../components/Photo.jsx'
 
 function WorkRow({ label, count, children }) {
   return (
@@ -53,7 +53,6 @@ export default function StaffDetail({ staffId, onBack, onOpenRecord }) {
   const paymentsTotal = work.payments.reduce((sum, p) => sum + p.amount, 0)
   const nothing = Object.values(work).every((list) => list.length === 0)
   const open = (module, id) => () => onOpenRecord(module, id)
-  const projectItem = (p, label) => ({ key: p.id, label, onClick: canSeeProject(auth, p) ? open('projects', p.id) : null })
   const canMoney = auth.can('invoices.view')
   const canPos = auth.can('pos.view')
 
@@ -65,7 +64,7 @@ export default function StaffDetail({ staffId, onBack, onOpenRecord }) {
       </button>
 
       <div className="profile-head">
-        <span className="person-mark person-mark-large">{initials(person.name)}</span>
+        <Avatar person={person} large />
         <PageHeader title={person.name} subtitle={`${person.id} · ${role?.label ?? 'No role'} · ${person.branch}`}>
           <Badge>{person.status}</Badge>
           {auth.isAdmin && (
@@ -84,12 +83,6 @@ export default function StaffDetail({ staffId, onBack, onOpenRecord }) {
               <CardEmpty>Nothing recorded for {person.name} yet.</CardEmpty>
             ) : (
               <ul className="work-list">
-                <WorkRow label="Projects as designer" count={work.designing.length}>
-                  <Links items={work.designing.map((p) => projectItem(p, `${p.id} ${p.name} (${currentStageLabel(p)})`))} />
-                </WorkRow>
-                <WorkRow label="Projects on the installation team" count={work.installing.length}>
-                  <Links items={work.installing.map((p) => projectItem(p, `${p.id} ${p.name}`))} />
-                </WorkRow>
                 <WorkRow label="Quotations prepared" count={work.quotes.length}>
                   <Links
                     items={work.quotes.map((q) => ({
@@ -97,14 +90,6 @@ export default function StaffDetail({ staffId, onBack, onOpenRecord }) {
                       label: `${q.id} ${q.title}`,
                       onClick: canSeeQuote(data, auth, q) ? open('quotations', q.id) : null,
                     }))}
-                  />
-                </WorkRow>
-                <WorkRow label="Project notes written" count={work.notes.length}>
-                  <Links
-                    items={[...new Set(work.notes.map((n) => n.projectId))].map((id) => {
-                      const p = data.projects.find((x) => x.id === id)
-                      return projectItem(p, `${id} (${work.notes.filter((n) => n.projectId === id).length})`)
-                    })}
                   />
                 </WorkRow>
                 <WorkRow label="Counter sales" count={liveSales.length}>

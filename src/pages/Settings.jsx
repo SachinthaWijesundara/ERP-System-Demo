@@ -21,7 +21,7 @@ function DemoData() {
       <div className="card-body">
         <p>
           Everything you change in this demo is kept in this browser, so it’s still there after a refresh. Resetting
-          goes back to the original sample data: staff accounts, roles and permissions, clients, quotations, projects,
+          goes back to the original sample data: staff accounts, roles and permissions, clients, quotations,
           sales, stock and invoices. You’ll be signed out.
         </p>
         {confirm ? (

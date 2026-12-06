@@ -1,6 +1,7 @@
 import { useState } from 'react'
-import { ArrowLeft, Pencil, CheckCircle2, XCircle, FileText, ShoppingBag, Hammer, Truck, Trash2 } from 'lucide-react'
+import { ArrowLeft, Pencil, CheckCircle2, XCircle, FileText, ShoppingBag, Truck, Trash2 } from 'lucide-react'
 import PageHeader from '../components/PageHeader.jsx'
+import { ProductThumb } from '../components/Photo.jsx'
 import Card, { CardEmpty } from '../components/Card.jsx'
 import Badge from '../components/Badge.jsx'
 import Field from '../components/Field.jsx'
@@ -8,16 +9,8 @@ import Link from '../components/RecordLink.jsx'
 import StaffLink from '../components/StaffLink.jsx'
 import { useData } from '../data/DataContext.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
-import { canSeeProject, canSeeQuote } from '../auth/visibility.js'
-import {
-  reservationsForItem,
-  projectsUsingItem,
-  quotationsUsingItem,
-  salesOfItem,
-  invoiceForSale,
-  clientForProject,
-  clientForQuote,
-} from '../data/links.js'
+import { canSeeQuote } from '../auth/visibility.js'
+import { quotationsUsingItem, salesOfItem, invoiceForSale, clientForQuote } from '../data/links.js'
 import { formatDate, formatMoney, todayIso } from '../utils/format.js'
 import { lineTotal } from '../pos/posFields.js'
 import { branches, ALL_BRANCHES } from '../modules.js'
@@ -31,7 +24,7 @@ import {
 } from './inventoryFields.js'
 import MovementTable from './MovementTable.jsx'
 
-// "Can the counter sell this?" Shows the reservation rule in action. POS runs
+// "Can the counter sell this?" Shows the stock rule in action. POS runs
 // the same check (canTakeOut) at checkout.
 function SellCheck({ item, startBranch }) {
   const [branch, setBranch] = useState(startBranch)
@@ -57,10 +50,7 @@ function SellCheck({ item, startBranch }) {
           <span>{result.message}</span>
         </div>
       ) : (
-        <p className="cell-sub">
-          Reserved stock is held for projects, so a sale can only use what’s available. POS checks this at the
-          counter.
-        </p>
+        <p className="cell-sub">A sale can only use what’s in stock at the branch. POS checks this at the counter.</p>
       )}
     </Card>
   )
@@ -101,7 +91,7 @@ function RecordMovement({ item, startBranch, myBranches }) {
 
   const hints = {
     In: 'Stock arriving, e.g. GRN-1043 from a supplier, or a customer return.',
-    Out: 'Stock leaving, e.g. issued to a project or used in the showroom. Reserved stock can’t be taken.',
+    Out: 'Stock leaving, e.g. issued for a job or used in the showroom.',
     Adjustment: 'A correction after counting, or damage. Use a minus for less, e.g. -2.',
   }
 
@@ -127,7 +117,7 @@ function RecordMovement({ item, startBranch, myBranches }) {
           <input type="number" className="num" value={form.qty} onChange={(e) => patch({ qty: e.target.value })} aria-invalid={!!errorFor('qty')} />
         </Field>
         <Field label="Reference" error={errorFor('reference')}>
-          <input value={form.reference} onChange={(e) => patch({ reference: e.target.value })} placeholder="GRN-1043, Issued to PRJ-0008…" aria-invalid={!!errorFor('reference')} />
+          <input value={form.reference} onChange={(e) => patch({ reference: e.target.value })} placeholder="GRN-1043, Issued for QT-0014…" aria-invalid={!!errorFor('reference')} />
         </Field>
         <Field label="By" hint="Whoever is logged in.">
           <div className="field-static">{auth.user.name}</div>
@@ -146,9 +136,9 @@ function RecordMovement({ item, startBranch, myBranches }) {
   )
 }
 
-// `onOpenRecord(module, id)` jumps to a project, quotation, sale, invoice or
-// staff member. Costs, editing, stock movements and deleting each follow the
-// person's role, and only the projects and quotes they can open are linked.
+// `onOpenRecord(module, id)` jumps to a quotation, sale, invoice or staff
+// member. Costs, editing, stock movements and deleting each follow the
+// person's role, and only the quotes they can open are linked.
 export default function ItemDetail({ sku, branch, onBack, onEdit, onDeleted, onOpenRecord }) {
   const data = useData()
   const auth = useAuth()
@@ -158,20 +148,17 @@ export default function ItemDetail({ sku, branch, onBack, onEdit, onDeleted, onO
   const can = auth.can
   const myBranches = branches.filter((b) => auth.allowedBranches.includes(b))
   const startBranch = branch === ALL_BRANCHES ? myBranches[0] : branch
-  const reservations = reservationsForItem(data, item)
   const movements = data.movements.filter((m) => m.sku === item.sku)
   // Where this item is used. Each of these records points at the item by its
   // SKU; nothing is stored on the item itself.
-  const inProjects = projectsUsingItem(data, item.sku)
   const inQuotes = quotationsUsingItem(data, item.sku)
   const inSales = salesOfItem(data, item.sku)
   const open = (module, id) => () => onOpenRecord(module, id)
-  const projectLink = (project, label) => (canSeeProject(auth, project) ? <Link onClick={open('projects', project.id)}>{label}</Link> : label)
   const quoteLink = (quote, label) => (canSeeQuote(data, auth, quote) ? <Link onClick={open('quotations', quote.id)}>{label}</Link> : label)
   const canEdit = can('inventory.items') || can('inventory.prices') || can('inventory.alerts')
 
   // Only an item nothing has ever pointed at can be deleted.
-  const deletable = can('inventory.delete') && !movements.length && !inProjects.length && !inQuotes.length && !inSales.length
+  const deletable = can('inventory.delete') && !movements.length && !inQuotes.length && !inSales.length
   function remove() {
     if (!window.confirm(`Delete ${item.sku} · ${item.name}? This can’t be undone.`)) return
     data.deleteItem(item.sku)
@@ -237,8 +224,6 @@ export default function ItemDetail({ sku, branch, onBack, onEdit, onDeleted, onO
                 <tr>
                   <th>Branch</th>
                   <th className="num">On hand</th>
-                  <th className="num">Reserved for projects</th>
-                  <th className="num">Available</th>
                   <th>Status</th>
                 </tr>
               </thead>
@@ -248,11 +233,9 @@ export default function ItemDetail({ sku, branch, onBack, onEdit, onDeleted, onO
                   return (
                     <tr key={b}>
                       <td className="cell-main">{b}</td>
-                      <td className="num">
+                      <td className="num cell-main">
                         {s.onHand.toLocaleString('en-LK')} {item.unit}
                       </td>
-                      <td className="num">{s.reserved ? s.reserved.toLocaleString('en-LK') : '—'}</td>
-                      <td className="num cell-main">{s.available.toLocaleString('en-LK')}</td>
                       <td>
                         <Badge>{stockStatus(item, b)}</Badge>
                       </td>
@@ -262,76 +245,6 @@ export default function ItemDetail({ sku, branch, onBack, onEdit, onDeleted, onO
               </tbody>
             </table>
             {item.description && <p className="card-intro item-desc">{item.description}</p>}
-          </Card>
-
-          <Card title="Reserved for projects" count={reservations.length}>
-            {reservations.length === 0 ? (
-              <CardEmpty>Nothing reserved. All stock on hand is available.</CardEmpty>
-            ) : (
-              <table className="table table-compact table-static">
-                <thead>
-                  <tr>
-                    <th>Project</th>
-                    <th>Branch</th>
-                    <th className="num">Reserved</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {reservations.map((r, i) => (
-                    <tr key={i}>
-                      <td>
-                        <div className="cell-main">
-                          {r.project ? projectLink(r.project, r.project.name) : r.projectId}
-                        </div>
-                        <div className="cell-sub">{r.projectId}</div>
-                      </td>
-                      <td>{r.branch}</td>
-                      <td className="num cell-main">
-                        {r.qty} {item.unit}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
-            <p className="cell-sub reserve-note">
-              These come straight from the projects: marking a material Reserved on a project holds it here, and
-              marking it Issued takes it out of stock with an “Out” movement.
-            </p>
-          </Card>
-
-          <Card title="Used in projects" count={inProjects.length}>
-            {inProjects.length === 0 ? (
-              <CardEmpty>No project uses this item yet.</CardEmpty>
-            ) : (
-              <table className="table table-compact table-static">
-                <thead>
-                  <tr>
-                    <th>Project</th>
-                    <th>Client</th>
-                    <th className="num">Qty</th>
-                    <th>Status</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {inProjects.map(({ project, material }) => (
-                    <tr key={project.id}>
-                      <td>
-                        <div className="cell-main">{projectLink(project, project.name)}</div>
-                        <div className="cell-sub">{project.id}</div>
-                      </td>
-                      <td>{clientForProject(data, project)?.name}</td>
-                      <td className="num">
-                        {material.qty} {item.unit}
-                      </td>
-                      <td>
-                        <Badge>{material.status}</Badge>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            )}
           </Card>
 
           {can('quotes.view') && (
@@ -417,6 +330,10 @@ export default function ItemDetail({ sku, branch, onBack, onEdit, onDeleted, onO
         </div>
 
         <aside className="detail-side">
+          <div className="item-photo-card">
+            <ProductThumb item={item} size="lg" />
+            {!item.photo && <span className="cell-sub">No photo yet. Add one with Edit item.</span>}
+          </div>
           <SellCheck item={item} startBranch={startBranch} />
           {can('inventory.stock') && (
             <RecordMovement key={item.sku} item={item} startBranch={startBranch} myBranches={myBranches} />
@@ -443,24 +360,6 @@ export default function ItemDetail({ sku, branch, onBack, onEdit, onDeleted, onO
                 </div>
               </li>
               )}
-              <li>
-                <Hammer size={15} strokeWidth={1.75} />
-                <div>
-                  <div className="links-title">Projects · {inProjects.length}</div>
-                  {inProjects.length ? (
-                    inProjects.map(({ project, material }) => (
-                      <div key={project.id}>
-                        {projectLink(project, project.id)}{' '}
-                        <span className="cell-sub">
-                          {material.qty} {item.unit} · {material.status}
-                        </span>
-                      </div>
-                    ))
-                  ) : (
-                    <div className="cell-sub">Not used on any project.</div>
-                  )}
-                </div>
-              </li>
               {can('pos.view') && (
               <li>
                 <ShoppingBag size={15} strokeWidth={1.75} />

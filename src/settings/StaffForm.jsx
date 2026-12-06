@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ArrowLeft } from 'lucide-react'
 import PageHeader from '../components/PageHeader.jsx'
 import Field from '../components/Field.jsx'
+import { PhotoPicker } from '../components/Photo.jsx'
 import { useData } from '../data/DataContext.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { hashPassword, passwordProblem } from '../auth/password.js'
@@ -61,6 +62,10 @@ export default function StaffForm({ initial, isNew, onCancel, onSave }) {
       <form id="staff-form" className="form" onSubmit={submit} noValidate>
         <section className="form-section">
           <h2>Person</h2>
+          <div className="item-photo-field">
+            <span className="field-label">Profile photo (optional)</span>
+            <PhotoPicker value={form.photo ?? ''} onChange={(photo) => setForm({ ...form, photo })} round size={320} />
+          </div>
           <div className="form-grid">
             <Field label="Staff ID" hint="Filled in for you.">
               <input value={form.id} readOnly />
@@ -136,7 +141,7 @@ export default function StaffForm({ initial, isNew, onCancel, onSave }) {
           ) : (
             <p className="form-help">
               The {role?.label ?? 'chosen'} role has no sign-in, so this person doesn’t get an account. They can still be
-              put on project teams.
+              named on site visits.
             </p>
           )}
           {isTheAdmin && auth.user?.id === form.id && (

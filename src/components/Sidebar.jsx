@@ -11,7 +11,7 @@ function NavItem({ item, active, onSelect }) {
       onClick={() => onSelect(item.id)}
       title={item.label}
     >
-      <Icon size={16} strokeWidth={1.75} />
+      <Icon size={18} strokeWidth={1.8} />
       <span>{item.label}</span>
     </button>
   )
