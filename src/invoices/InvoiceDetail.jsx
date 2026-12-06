@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { ArrowLeft, Printer, Download, User, Hammer, ShoppingBag, LayoutGrid, CheckCircle2, FileText } from 'lucide-react'
+import { ArrowLeft, Printer, Download, User, ShoppingBag, LayoutGrid, FileText } from 'lucide-react'
 import PageHeader from '../components/PageHeader.jsx'
 import Card from '../components/Card.jsx'
 import Badge from '../components/Badge.jsx'
@@ -12,12 +12,11 @@ import {
   clientForInvoice,
   quoteForInvoice,
   saleForInvoice,
-  projectForInvoice,
   invoiceBranch,
   invoiceStatus,
   amountPaid,
   invoiceBalance,
-  projectBilling,
+  quoteBilling,
   invoicesForQuote,
 } from '../data/links.js'
 import { advanceDescription } from '../data/billing.js'
@@ -115,9 +114,9 @@ function RecordPayment({ invoice }) {
 }
 
 // No advance is assumed: the studio enters what the client pays up front.
-// Entering it issues the invoice; changing it later updates the invoice, and
-// the project's draft final invoice takes off the new figure. Once the final
-// invoice has been issued the advance stays as it was billed.
+// Entering it issues the invoice; changing it later updates the invoice. Once
+// it's paid in full, or the final invoice has been issued, the advance stays
+// as it was billed: the job is confirmed on it.
 function AdvanceAmount({ invoice, quote }) {
   const data = useData()
   const [value, setValue] = useState(invoice.amount || '')
@@ -142,6 +141,14 @@ function AdvanceAmount({ invoice, quote }) {
     )
   }
 
+  if (!invoice.draft && invoiceStatus(invoice) === 'Paid') {
+    return (
+      <Card title="Advance amount">
+        <p className="cell-sub">The advance has been paid in full and the job is confirmed on it, so it can’t change now. Anything more is billed from the job’s Payment tab.</p>
+      </Card>
+    )
+  }
+
   function save() {
     setSubmitted(true)
     if (error) return
@@ -162,7 +169,7 @@ function AdvanceAmount({ invoice, quote }) {
       <p className="card-intro">
         {issuing
           ? 'Enter the advance the client is paying. Saving it issues this invoice.'
-          : 'Change it if the client pays a different advance. The project’s final invoice follows it.'}
+          : 'Change it if the client pays a different advance.'}
       </p>
       <Field label="Advance (LKR)" error={submitted ? error : undefined} hint={`Quote ${quote.id} is ${formatMoney(total)}.`}>
         <input
@@ -187,9 +194,9 @@ function AdvanceAmount({ invoice, quote }) {
   )
 }
 
-// `onOpenRecord(module, id)` jumps to the client, quote, project, sale or
+// `onOpenRecord(module, id)` jumps to the client, quote, sale or
 // staff member. Recording payments and cancelling need their own permission.
-export default function InvoiceDetail({ invoiceId, justRaised, onBack, onOpenRecord }) {
+export default function InvoiceDetail({ invoiceId, onBack, onOpenRecord }) {
   const data = useData()
   const auth = useAuth()
   const [confirmCancel, setConfirmCancel] = useState(false)
@@ -198,14 +205,13 @@ export default function InvoiceDetail({ invoiceId, justRaised, onBack, onOpenRec
 
   const client = clientForInvoice(data, invoice)
   const quote = quoteForInvoice(data, invoice)
-  const project = projectForInvoice(data, invoice)
   const sale = saleForInvoice(data, invoice)
   const branch = invoiceBranch(data, invoice)
   const status = invoiceStatus(invoice)
-  const billing = project ? projectBilling(data, project.id) : null
-  // Advance, final and POS invoices are made by the system and are never
-  // removed; only a hand-raised progress invoice with no payments can be.
-  const automatic = invoice.type !== 'Progress'
+  const billing = quote ? quoteBilling(data, quote.id) : null
+  // A POS invoice belongs to its sale: voiding the sale cancels it. Any other
+  // invoice can be cancelled until something is paid on it.
+  const automatic = invoice.type === 'POS sale'
   const canCancel = auth.can('invoices.cancel') && !automatic && !invoice.cancelled && invoice.payments.length === 0
   // An advance waiting for its amount: the quote is approved but nothing entered yet.
   const awaitingAdvance = invoice.type === 'Advance' && invoice.draft && quote?.status === 'Approved'
@@ -213,7 +219,7 @@ export default function InvoiceDetail({ invoiceId, justRaised, onBack, onOpenRec
     invoice.type === 'Advance' && !invoice.cancelled && quote?.status === 'Approved' && auth.can('invoices.raise')
   const open = (module, id) => () => onOpenRecord(module, id)
 
-  const ctx = { client, project, branch, nameOf: (id) => staffName(data, id) }
+  const ctx = { client, quote, branch, nameOf: (id) => staffName(data, id) }
 
   return (
     <>
@@ -238,20 +244,11 @@ export default function InvoiceDetail({ invoiceId, justRaised, onBack, onOpenRec
         </button>
       </PageHeader>
 
-      {justRaised && !invoice.cancelled && (
-        <div className="success-banner">
-          <CheckCircle2 size={18} strokeWidth={1.75} />
-          <strong>Invoice {invoice.id} raised for {formatMoney(invoice.amount)}.</strong>
-        </div>
-      )}
-
       {invoice.draft && (
         <div className="stage-warning">
-          {invoice.type === 'Final'
-            ? 'Draft final invoice. It updates as the project changes (extra materials and work charged to the client) and is issued when the handover is marked done.'
-            : awaitingAdvance
-              ? `Draft. ${quote.id} is approved; enter the advance the client is paying to issue this invoice.`
-              : `Draft. ${quote?.id ?? 'The quote'} is no longer approved, so this invoice isn’t owed. Approving the quote again re-issues it.`}
+          {awaitingAdvance
+            ? `Draft. ${quote.id} is approved; enter the advance the client is paying to issue this invoice.`
+            : `Draft. ${quote?.id ?? 'The quote'} is no longer approved, so this invoice isn’t owed.`}
         </div>
       )}
 
@@ -289,7 +286,7 @@ export default function InvoiceDetail({ invoiceId, justRaised, onBack, onOpenRec
           )}
 
           {billing?.quote && (
-            <Card title="Project billing">
+            <Card title="Quotation billing">
               <dl className="facts">
                 <dt>Quote {billing.quote.id}</dt>
                 <dd>{formatMoney(billing.quoteTotal)}</dd>
@@ -321,7 +318,7 @@ export default function InvoiceDetail({ invoiceId, justRaised, onBack, onOpenRec
                 </div>
               </li>
               {sale ? (
-                // A POS invoice belongs to a counter sale, never to a quote or project.
+                // A POS invoice belongs to a counter sale, never to a quote.
                 <li>
                   <ShoppingBag size={15} strokeWidth={1.75} />
                   <div>
@@ -351,21 +348,6 @@ export default function InvoiceDetail({ invoiceId, justRaised, onBack, onOpenRec
                         </div>
                       ) : (
                         <div className="cell-sub">No quotation.</div>
-                      )}
-                    </div>
-                  </li>
-                  <li>
-                    <Hammer size={15} strokeWidth={1.75} />
-                    <div>
-                      <div className="links-title">Project</div>
-                      {project ? (
-                        <div>
-                          <Link onClick={open('projects', project.id)}>
-                            {project.id} · {project.name}
-                          </Link>
-                        </div>
-                      ) : (
-                        <div className="cell-sub">No project yet. One is started from the approved quote.</div>
                       )}
                     </div>
                   </li>
@@ -411,7 +393,7 @@ export default function InvoiceDetail({ invoiceId, justRaised, onBack, onOpenRec
           {!invoice.cancelled && (automatic || invoice.payments.length > 0) && (
             <p className="cell-sub">
               {automatic
-                ? 'This invoice was made by the system and is never removed; it goes back to Draft instead.'
+                ? 'This invoice belongs to a POS sale. Voiding the sale cancels it.'
                 : 'Invoices with payments can’t be cancelled. Refunds will be handled by an admin.'}
             </p>
           )}

@@ -8,9 +8,9 @@ const KIND_LABEL = { menu: 'Menu', action: 'Action', data: 'Data', limit: 'Limit
 
 const OVERVIEW_MODULES = [
   ['dashboard', 'Dashboard'],
+  ['jobs', 'Jobs'],
   ['clients', 'Clients'],
   ['quotations', 'Quotations'],
-  ['projects', 'Projects'],
   ['pos', 'POS'],
   ['inventory', 'Inventory'],
   ['invoices', 'Invoices, payments'],

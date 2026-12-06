@@ -37,7 +37,8 @@
     },
     "taxRate": 0,
     "notes": "",
-    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately."
+    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately.",
+    "jobId": "JOB-0011"
   },
   {
     "id": "QT-0020",
@@ -95,7 +96,8 @@
     },
     "taxRate": 0,
     "notes": "First draft after the site visit. Waiting for the client’s budget.",
-    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately."
+    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately.",
+    "jobId": "JOB-0012"
   },
   {
     "id": "QT-0019",
@@ -153,7 +155,8 @@
     },
     "taxRate": 0,
     "notes": "",
-    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately."
+    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately.",
+    "jobId": "JOB-0009"
   },
   {
     "id": "QT-0018",
@@ -211,7 +214,8 @@
     },
     "taxRate": 0,
     "notes": "Work to be done on Mondays when the café is closed.",
-    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately."
+    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately.",
+    "jobId": "JOB-0007"
   },
   {
     "id": "QT-0017",
@@ -269,7 +273,8 @@
     },
     "taxRate": 0,
     "notes": "",
-    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately."
+    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately.",
+    "jobId": "JOB-0010"
   },
   {
     "id": "QT-0016",
@@ -318,7 +323,8 @@
     },
     "taxRate": 0,
     "notes": "Panel colour sample shown at the Matara showroom.",
-    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately."
+    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately.",
+    "jobId": "JOB-0005"
   },
   {
     "id": "QT-0015",
@@ -367,7 +373,9 @@
     },
     "taxRate": 18,
     "notes": "Revised from veneer to laminate as requested. VAT added because the client is VAT registered.",
-    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately."
+    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately.",
+    "jobId": "JOB-0006",
+    "revisionOf": "QT-0013"
   },
   {
     "id": "QT-0014",
@@ -416,7 +424,8 @@
     },
     "taxRate": 0,
     "notes": "5% off the pantry as a referral discount (referred by Mrs. Perera).",
-    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately."
+    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately.",
+    "jobId": "JOB-0008"
   },
   {
     "id": "QT-0013",
@@ -465,7 +474,9 @@
     },
     "taxRate": 18,
     "notes": "Client found veneer over budget and asked for laminate.",
-    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately."
+    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately.",
+    "jobId": "JOB-0006",
+    "replacedBy": "QT-0015"
   },
   {
     "id": "QT-0012",
@@ -523,7 +534,8 @@
     },
     "taxRate": 0,
     "notes": "Client prefers weekday installation after 10 am.",
-    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately."
+    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately.",
+    "jobId": "JOB-0004"
   },
   {
     "id": "QT-0011",
@@ -563,7 +575,8 @@
     },
     "taxRate": 0,
     "notes": "Client decided to postpone the office work.",
-    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately."
+    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately.",
+    "jobId": "JOB-0003"
   },
   {
     "id": "QT-0009",
@@ -621,7 +634,8 @@
     },
     "taxRate": 0,
     "notes": "",
-    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately."
+    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately.",
+    "jobId": "JOB-0002"
   },
   {
     "id": "QT-0008",
@@ -670,6 +684,7 @@
     },
     "taxRate": 0,
     "notes": "",
-    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately."
+    "terms": "1. Prices are valid until the date shown above.\n2. Work starts within 7 days of receiving the advance.\n3. Any extra work will be quoted separately.",
+    "jobId": "JOB-0001"
   }
 ]

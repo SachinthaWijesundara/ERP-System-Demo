@@ -2,32 +2,30 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import PageHeader from '../components/PageHeader.jsx'
 import Badge from '../components/Badge.jsx'
+import { Avatar } from '../components/Photo.jsx'
 import { useData } from '../data/DataContext.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { visibleClients } from '../auth/visibility.js'
-import { projectsForClient, invoicesForClient, balanceDue } from '../data/links.js'
+import { invoicesForClient, balanceDue } from '../data/links.js'
 import { formatDate, formatMoney, todayIso } from '../utils/format.js'
 import { STATUSES } from './clientFields.js'
 import { ALL_BRANCHES } from '../modules.js'
 
-// True when the search text appears in the client's name, ID, phone or email,
-// or in the number or name of one of their projects.
+// True when the search text appears in the client's name, ID, phone or email.
 function matches(data, client, query) {
   const q = query.trim().toLowerCase()
   if (!q) return true
   const qDigits = q.replace(/\D/g, '')
-  const projects = projectsForClient(data, client.id)
   return (
     client.name.toLowerCase().includes(q) ||
     client.id.toLowerCase().includes(q) ||
     client.email.toLowerCase().includes(q) ||
-    (qDigits.length >= 3 && client.phone.replace(/\D/g, '').includes(qDigits)) ||
-    projects.some((p) => p.id.toLowerCase().includes(q) || p.name.toLowerCase().includes(q))
+    (qDigits.length >= 3 && client.phone.replace(/\D/g, '').includes(qDigits))
   )
 }
 
-// Without "see every client", only the clients of someone's own projects and
-// quotes are listed. Balances need "see balances and payment history".
+// Without "see every client", only the clients of someone's own quotes are
+// listed. Balances need "see balances and payment history".
 export default function ClientList({ query, branch, onOpen, onNew }) {
   const data = useData()
   const auth = useAuth()
@@ -44,7 +42,7 @@ export default function ClientList({ query, branch, onOpen, onNew }) {
   const countFor = (s) => (s === 'All' ? found.length : found.filter((c) => c.status === s).length)
 
   const subtitle = own
-    ? `${inBranch.length} clients from your projects and quotations`
+    ? `${inBranch.length} clients from your quotations`
     : `${inBranch.length} clients and leads ${allBranches ? 'across both branches' : `at ${branch}`}`
 
   return (
@@ -101,8 +99,13 @@ export default function ClientList({ query, branch, onOpen, onNew }) {
               return (
                 <tr key={c.id} onClick={() => onOpen(c.id)}>
                   <td>
-                    <div className="cell-main">{c.name}</div>
-                    <div className="cell-sub">{c.id}</div>
+                    <div className="cell-with-thumb">
+                      <Avatar person={c} />
+                      <div>
+                        <div className="cell-main">{c.name}</div>
+                        <div className="cell-sub">{c.id}</div>
+                      </div>
+                    </div>
                   </td>
                   {allBranches && <td>{c.branch}</td>}
                   <td>{c.phone}</td>

@@ -5,7 +5,8 @@ import Link from '../components/RecordLink.jsx'
 import { useData } from '../data/DataContext.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { formatDate, todayIso } from '../utils/format.js'
-import { roleOf, emptyStaff, nextStaffId, initials } from '../staff/staffFields.js'
+import { roleOf, emptyStaff, nextStaffId } from '../staff/staffFields.js'
+import { Avatar } from '../components/Photo.jsx'
 import StaffForm from './StaffForm.jsx'
 
 // Registering staff and their sign-ins. This is the only place people are
@@ -66,7 +67,7 @@ export default function StaffAccounts({ openId, onOpenRecord }) {
                 <tr key={p.id} onClick={() => setEditing(p.id)} className={p.status === 'Inactive' ? 'is-cancelled' : ''}>
                   <td>
                     <div className="person">
-                      <span className="person-mark">{initials(p.name)}</span>
+                      <Avatar person={p} />
                       <div>
                         <div className="cell-main">
                           {p.name} {p.id === auth.user.id && <span className="you-tag">You</span>}
@@ -104,7 +105,7 @@ export default function StaffAccounts({ openId, onOpenRecord }) {
       </div>
       <p className="table-note">
         Click a person to change their details, role, branch or password, or to turn their account off. Designers,
-        installers and anyone else named on a project, sale or stock record must be registered here first.
+        installers and anyone else named on a quote, sale or stock record must be registered here first.
       </p>
     </>
   )

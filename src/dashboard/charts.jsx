@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Table2, BarChart3 } from 'lucide-react'
+import { Table2, BarChart3, ArrowUpRight } from 'lucide-react'
 
 // Small chart pieces for the dashboard, drawn as plain SVG and HTML.
 // Colours come from the --series-* tokens in styles.css (a validated palette:
@@ -282,13 +282,32 @@ export function BarList({ rows, format, color = 'var(--series-1)', negativeColor
   )
 }
 
-// A big number with a label and a short note under it.
-export function StatTile({ label, value, note, tone, onClick }) {
+// A big number with a label and a short note under it. Money shows its
+// "LKR" small, so the figure itself stands out.
+export function StatTile({ label, value, note, tone, icon: Icon, onClick }) {
+  const money = /^LKR /.test(value)
   const body = (
     <>
-      <div className="stat-label">{label}</div>
-      <div className={`stat-figure${tone ? ` is-${tone}` : ''}`}>{value}</div>
-      {note && <div className="cell-sub">{note}</div>}
+      <div className="stat-top">
+        {Icon && (
+          <span className={`stat-icon${tone ? ` is-${tone}` : ''}`}>
+            <Icon size={17} strokeWidth={1.9} />
+          </span>
+        )}
+        <div className="stat-label">{label}</div>
+        {onClick && <ArrowUpRight className="stat-go" size={16} strokeWidth={1.9} />}
+      </div>
+      <div className={`stat-figure${tone ? ` is-${tone}` : ''}`}>
+        {money ? (
+          <>
+            <span className="stat-unit">LKR</span>
+            {value.slice(4)}
+          </>
+        ) : (
+          value
+        )}
+      </div>
+      {note && <div className="stat-note">{note}</div>}
     </>
   )
   return onClick ? (

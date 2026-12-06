@@ -110,7 +110,7 @@ export default function Reports({ branch }) {
     <>
       <PageHeader
         title="Reports"
-        subtitle="Sales, project costing and profit, and what’s owed both ways. Only the admin sees these unless they’re turned on for a role in User settings."
+        subtitle="Sales, what’s owed both ways, and project costing and profit from jobs. Only the admin sees these unless they’re turned on for a role in User settings."
       />
 
       <div className="report-filters">

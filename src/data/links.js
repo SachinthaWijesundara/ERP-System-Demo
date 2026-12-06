@@ -1,8 +1,8 @@
-// Connectors between the modules: Clients, Quotations, Projects, POS,
-// Inventory and Invoices.
+// Connectors between the modules: Clients, Quotations, POS, Inventory and
+// Invoices.
 //
 // Linked records store the ID of the record they belong to (a quote stores
-// its clientId, a project its quoteId), so nothing keeps a copy of another
+// its clientId, an invoice its quoteId), so nothing keeps a copy of another
 // module's list. These functions look the records up instead. Connections
 // marked NOT CONNECTED are ready to be switched on later.
 //
@@ -16,13 +16,6 @@ import { todayIso } from '../utils/format.js'
 // Clients -> Quotations (map connection 1)
 export function quotationsForClient(data, clientId) {
   return data.quotations.filter((q) => q.clientId === clientId)
-}
-
-// Clients -> Projects, through the approved quote (map connection 3). A
-// project stores only its quote; the client is the quote's client.
-export function projectsForClient(data, clientId) {
-  const quoteIds = new Set(quotationsForClient(data, clientId).map((q) => q.id))
-  return data.projects.filter((p) => quoteIds.has(p.quoteId))
 }
 
 // Invoices and payments -> Clients (map connection 6). An invoice's client
@@ -87,173 +80,16 @@ export function inventorySkusForQuote(data, quote) {
   return [...new Set(quote.items.map((line) => inventoryItemForLine(data, line)?.sku).filter(Boolean))]
 }
 
-// Quotations -> Projects (map connection 3). A project stores the ID of the
-// quote it came from, so this finds the project an approved quote became.
-export function projectsForQuote(data, quoteId) {
-  return data.projects.filter((p) => p.quoteId === quoteId)
-}
-
-// An approved quote with no project yet can be converted. The quote's
-// "Convert to project" button opens a new project started from it (see
-// projectFromQuote below).
-export function canConvertToProject(data, quote) {
-  return quote.status === 'Approved' && projectsForQuote(data, quote.id).length === 0
-}
-
-// --- Projects ---------------------------------------------------------
-
-// Projects <- Clients. A project's client is its quote's client; the project
-// itself stores only the quote.
-export function clientForProject(data, project) {
-  const quote = data.quotations.find((q) => q.id === project.quoteId)
-  return quote ? data.clients.find((c) => c.id === quote.clientId) : undefined
-}
-
-// Projects <- Quotations (map connection 3). A project stores the ID of the
-// approved quote it came from.
-export function quoteForProject(data, project) {
-  return data.quotations.find((q) => q.id === project.quoteId)
-}
-
-export function projectBranch(data, project) {
-  return clientForProject(data, project)?.branch
-}
-
-// Approved quotes for a client that don't have a project yet.
-export function quotesReadyForProject(data, clientId, exceptProjectId) {
-  const taken = new Set(data.projects.filter((p) => p.id !== exceptProjectId).map((p) => p.quoteId))
-  return data.quotations.filter((q) => q.clientId === clientId && q.status === 'Approved' && !taken.has(q.id))
-}
-
-// A project's materials are mostly Inventory items: each stores only the
-// item's SKU, the quantity and its status, and its name, unit and cost price
-// are read from Inventory. Something not stocked can be added as a custom
-// material with its own name and prices; it never touches stock. Custom-made
-// quote lines (cabinets, counters) aren't copied; their boards and fittings
-// are added on the project.
-export function materialsFromQuote(quote) {
-  return quote.items.filter((i) => i.sku).map((i) => ({ sku: i.sku, qty: i.qty, status: 'Pending' }))
-}
-
-// What a new project copies from its source quote: the client (for the
-// form's picker only), the site, the title as a starting name and the
-// inventory lines as materials.
-export function projectFromQuote(project, quote) {
-  return {
-    ...project,
-    clientId: quote.clientId,
-    quoteId: quote.id,
-    site: quote.site ?? project.site,
-    name: project.name || quote.title,
-    materials: materialsFromQuote(quote),
-  }
-}
-
-// The Inventory item behind a project material.
-export function itemForMaterial(data, material) {
-  return data.inventory.find((i) => i.sku === material.sku)
-}
-
-// A material's name, unit and prices. Inventory items read them from
-// Inventory; a custom material (bought in for this job, not a stock item)
-// carries its own.
-export function materialInfo(data, material) {
-  const item = itemForMaterial(data, material)
-  if (item) return { name: item.name, unit: item.unit, cost: item.costPrice, price: item.sellingPrice, item }
-  return {
-    name: material.name || material.sku || 'Custom material',
-    unit: material.unit ?? '',
-    cost: Number(material.unitCost) || 0,
-    price: Number(material.price) || 0,
-    item: null,
-  }
-}
-
-// What a project's materials cost the studio: Inventory cost prices, or the
-// cost entered for a custom material.
-export function projectMaterialsCost(data, project) {
-  return project.materials.reduce((sum, m) => sum + m.qty * materialInfo(data, m).cost, 0)
-}
-
-// What the client is charged on top of the quote: materials and extra work
-// ticked "charge client" on the project, at selling prices.
-export function projectExtrasCharged(data, project) {
-  const materials = project.materials
-    .filter((m) => m.billable)
-    .reduce((sum, m) => sum + m.qty * materialInfo(data, m).price, 0)
-  const work = project.stages.installation.costs.filter((c) => c.billable).reduce((sum, c) => sum + (Number(c.amount) || 0), 0)
-  return materials + work
-}
-
-// Inventory reservations, worked out from project materials marked Reserved.
-// This is the only place a reservation exists: Inventory doesn't keep its
-// own copy. A reservation is held at the branch of the project's client.
-export function reservationsFromProjects(data, sku) {
-  return data.projects.flatMap((p) =>
-    p.materials
-      .filter((m) => m.sku === sku && m.status === 'Reserved')
-      .map((m) => ({ projectId: p.id, branch: clientForProject(data, p)?.branch, qty: m.qty })),
-  )
-}
-
-// Projects -> Inventory (map connection 4). CONNECTED. Checks whether a
-// material can move to a new status and says what stock movement that makes:
-//   Reserved: needs that much available stock (reserved stock can't be used twice).
-//   Issued:   takes the stock out of the store (an "Out" movement).
-//   Back from Issued: the stock comes back in (an "In" movement).
-// Returns { ok, message, movement } where movement may be null.
-export function checkMaterialStatus(data, project, material, newStatus) {
-  const item = itemForMaterial(data, material)
-  const branch = clientForProject(data, project)?.branch
-  const old = material.status
-  if (!item || !branch || old === newStatus) return { ok: true, movement: null }
-
-  const { onHand, available } = stockAt(item, branch)
-  const qty = Number(material.qty)
-  // Stock this material already holds as a reservation is free for it to use.
-  const free = available + (old === 'Reserved' ? qty : 0)
-
-  if ((newStatus === 'Reserved' || newStatus === 'Issued') && old !== 'Issued' && qty > free) {
-    const heldElsewhere = onHand - free
-    return {
-      ok: false,
-      message:
-        heldElsewhere > 0
-          ? `Only ${Math.max(0, free)} ${item.unit} of ${item.name} is free at ${branch}: ${onHand} on hand, ${heldElsewhere} reserved for other projects.`
-          : `Only ${onHand} ${item.unit} of ${item.name} in stock at ${branch}, and this project needs ${qty}.`,
-    }
-  }
-
-  // No person here: the data store puts the movement down to whoever is
-  // signed in and made the change.
-  const base = { sku: item.sku, branch, date: todayIso(), note: '' }
-  if (newStatus === 'Issued') {
-    return { ok: true, movement: { ...base, type: 'Out', qty, reference: `Issued to ${project.id}` } }
-  }
-  if (old === 'Issued') {
-    return { ok: true, movement: { ...base, type: 'In', qty, reference: `Returned from ${project.id}` } }
-  }
-  return { ok: true, movement: null }
-}
-
 // Quotations -> Invoices. A quote's invoices store its ID (`quoteId`): the
-// advance made when it's approved, any progress invoices, and the final one.
+// advance, any progress invoices, and the final one.
 export function invoicesForQuote(data, quoteId) {
   return quoteId ? data.invoices.filter((i) => i.quoteId === quoteId && !i.cancelled) : []
-}
-
-// Projects -> Invoices and payments (map connection 5). A project comes from
-// one quote, so its invoices are that quote's invoices; nothing is stored on
-// the invoice about the project.
-export function invoicesForProject(data, projectId) {
-  const project = data.projects.find((p) => p.id === projectId)
-  return project ? invoicesForQuote(data, project.quoteId) : []
 }
 
 // --- POS --------------------------------------------------------------
 
 // Items the counter can sell: the Inventory items, with what's available at
-// the branch (on hand less project reservations). CONNECTED. POS has no
+// the branch. CONNECTED. POS has no
 // product list of its own; a sale line stores the item's SKU.
 export function productsForPos(data, branch) {
   return inventoryForPos(data, branch)
@@ -291,7 +127,7 @@ export function invoiceForSale(data, sale) {
 }
 
 // --- Inventory --------------------------------------------------------
-// Inventory is the stock list. Quotations, Projects and POS all point at its
+// Inventory is the stock list. Quotations and POS both point at its
 // items by SKU; the functions below look those links up from either side.
 
 // Inventory -> Quotations (map connection 2). CONNECTED through
@@ -307,7 +143,7 @@ export function inventoryAsQuoteProducts(data) {
 }
 
 // Inventory -> POS. Items the counter can sell at a branch, with what's
-// available after project reservations (null when no branch is chosen).
+// available there (null when no branch is chosen).
 export function inventoryForPos(data, branch) {
   return data.inventory.map((i) => ({
     sku: i.sku,
@@ -319,9 +155,9 @@ export function inventoryForPos(data, branch) {
   }))
 }
 
-// POS -> Inventory, the reservation rule (map connection 8). CONNECTED.
+// POS -> Inventory, the stock rule (map connection 8). CONNECTED.
 // Checkout runs this before completing a sale and refuses any line that
-// would need stock reserved for a project. Returns one problem per short line.
+// would need more stock than the branch has. Returns one problem per short line.
 export function checkSaleAgainstStock(data, sale) {
   return sale.items
     .map((line) => {
@@ -333,22 +169,9 @@ export function checkSaleAgainstStock(data, sale) {
     .filter(Boolean)
 }
 
-// The projects holding an item, for its Inventory page. `item.reservations`
-// is filled in by the data store from reservationsFromProjects (Projects
-// section), so this is a view of the projects' materials, not a second list.
-export function reservationsForItem(data, item) {
-  return (item.reservations ?? []).map((r) => ({ ...r, project: data.projects.find((p) => p.id === r.projectId) }))
-}
-
-// Inventory -> Projects: cost prices for the project's materials cost.
-// CONNECTED through projectMaterialsCost (Projects section).
+// An item's cost price.
 export function costPriceFor(data, sku) {
   return data.inventory.find((i) => i.sku === sku)?.costPrice ?? null
-}
-
-// Every project using an item, with how much and in what state.
-export function projectsUsingItem(data, sku) {
-  return data.projects.flatMap((p) => p.materials.filter((m) => m.sku === sku).map((m) => ({ project: p, material: m })))
 }
 
 // Every quotation with a line for this item.
@@ -385,12 +208,6 @@ export function quoteForInvoice(data, invoice) {
   return invoice.quoteId ? data.quotations.find((q) => q.id === invoice.quoteId) : undefined
 }
 
-// The project an invoice belongs to: the one made from the invoice's quote.
-// There is no separate project link on the invoice.
-export function projectForInvoice(data, invoice) {
-  return invoice.quoteId ? data.projects.find((p) => p.quoteId === invoice.quoteId) : undefined
-}
-
 export function saleForInvoice(data, invoice) {
   return data.sales.find((s) => s.id === invoice.saleId)
 }
@@ -400,17 +217,15 @@ export function invoiceBranch(data, invoice) {
   return saleForInvoice(data, invoice)?.branch ?? clientForInvoice(data, invoice)?.branch
 }
 
-// How much of a project has been billed so far. The quote total is the
-// contract value; issued advance and progress invoices count against it. The
-// final invoice (a draft until handover) bills whatever is left.
-export function projectBilling(data, projectId) {
-  const project = data.projects.find((p) => p.id === projectId)
-  const quote = project && data.quotations.find((q) => q.id === project.quoteId)
+// How much of an approved quote has been billed so far. The quote total is
+// the contract value; issued advance and progress invoices count against it.
+export function quoteBilling(data, quoteId) {
+  const quote = data.quotations.find((q) => q.id === quoteId)
   const quoteTotal = quote ? quoteTotals(quote).total : 0
-  const invoiced = invoicesForProject(data, projectId)
-    .filter((i) => !i.draft && i.type !== 'Final')
+  const invoiced = invoicesForQuote(data, quoteId)
+    .filter((i) => !i.draft)
     .reduce((sum, i) => sum + i.amount, 0)
-  return { project, quote, quoteTotal, invoiced, remaining: quoteTotal - invoiced }
+  return { quote, quoteTotal, invoiced, remaining: quoteTotal - invoiced }
 }
 
 // Turns a completed POS sale into a paid "POS sale" invoice with one
@@ -460,14 +275,11 @@ export function moneyTotals(data, branch, allBranches) {
 // --- Staff -------------------------------------------------------------
 
 // Staff -> every module. Every person named anywhere is a registered staff
-// member, stored by staff ID: a project's designer and team, a site visit,
-// a note's author, a quote's preparer, a sale's cashier, a payment's
+// member, stored by staff ID: a site visit, a quote's preparer, a sale's cashier, a payment's
 // receiver, a cash-up, a stock movement. This gathers one person's work.
 export function workForStaff(data, person) {
   const id = person.id
   return {
-    designing: data.projects.filter((p) => p.designerId === id),
-    installing: data.projects.filter((p) => p.teamIds.includes(id)),
     quotes: data.quotations.filter((q) => q.preparedById === id),
     sales: data.sales.filter((s) => s.cashierId === id),
     payments: data.invoices.flatMap((i) =>
@@ -475,11 +287,5 @@ export function workForStaff(data, person) {
     ),
     cashUps: data.cashUps.filter((c) => c.closedById === id),
     movements: data.movements.filter((m) => m.byId === id),
-    notes: data.projects.flatMap((p) => p.notes.filter((n) => n.authorId === id).map((n) => ({ ...n, projectId: p.id }))),
   }
-}
-
-// Active staff who can be put on a project, optionally only some roles.
-export function staffForProjects(data, roleIds) {
-  return data.staff.filter((p) => p.status === 'Active' && (!roleIds || roleIds.includes(p.roleId)))
 }

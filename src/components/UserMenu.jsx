@@ -94,7 +94,7 @@ export default function UserMenu({ onOpenRecord }) {
         aria-label={`Signed in as ${user.name}`}
         aria-expanded={open}
       >
-        <span className="avatar">{initials(user.name)}</span>
+        <span className={`avatar${user.photo ? ' has-photo' : ''}`}>{user.photo ? <img src={user.photo} alt="" /> : initials(user.name)}</span>
         <span className="user-button-text">
           <span className="user-name">{user.name}</span>
           <span className="cell-sub">{role.label}</span>

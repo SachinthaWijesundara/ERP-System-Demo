@@ -30,7 +30,7 @@ function block(doc, x, y, label, lines) {
 }
 
 // A4 invoice, downloaded as e.g. INV-0045.pdf.
-export function downloadInvoicePdf(invoice, { client, project, branch }) {
+export function downloadInvoicePdf(invoice, { client, quote, branch }) {
   const doc = new jsPDF({ unit: 'mm', format: 'a4' })
   const M = 18
   const right = doc.internal.pageSize.getWidth() - M
@@ -59,9 +59,9 @@ export function downloadInvoicePdf(invoice, { client, project, branch }) {
     doc,
     half,
     y,
-    project ? 'Project' : 'Sale',
-    project
-      ? [project.name, `${project.id} | quote ${project.quoteId}`, project.site ? `${project.site.address}, ${project.site.city}` : ''].filter(Boolean)
+    quote ? 'Quotation' : 'Sale',
+    quote
+      ? [quote.title, quote.id, quote.site ? `${quote.site.address}, ${quote.site.city}` : ''].filter(Boolean)
       : [invoice.saleId ? `Counter sale ${invoice.saleId}` : '-'],
   )
   y += 32

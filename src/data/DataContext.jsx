@@ -1,19 +1,20 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState } from 'react'
-import { reservationsFromProjects, stockMovementsForSale, invoiceForSale } from './links.js'
-import { onQuoteSaved, onProjectAdded, onProjectSaved, onSaleCompleted, liveFinalInvoice } from './billing.js'
+import { createContext, useContext, useEffect, useRef, useState } from 'react'
+import { stockMovementsForSale, invoiceForSale } from './links.js'
+import { onSaleCompleted, quoteApprovalLock, quoteFinalLock, quoteStatusProblem } from './billing.js'
+import { linkedQuote, materialsFromQuote } from '../jobs/jobFields.js'
 import { nextMovementId, movementDelta } from '../inventory/inventoryFields.js'
 import { nowTime } from '../pos/posFields.js'
 import { todayIso } from '../utils/format.js'
-import { DEFAULT_ROLES } from '../auth/permissions.js'
+import { DEFAULT_ROLES, withNewPermissions } from '../auth/permissions.js'
 import clientsSeed from './clients.json'
 import quotationsSeed from './quotations.json'
-import projectsSeed from './projects.json'
 import invoicesSeed from './invoices.json'
 import salesSeed from './sales.json'
 import cashUpsSeed from './cashups.json'
 import inventorySeed from './inventory.json'
 import movementsSeed from './movements.json'
 import staffSeed from './staff.json'
+import jobsSeed from './jobs.json'
 
 // One shared store for every module. The JSON files are the starting data.
 // Changes are kept in this browser (localStorage), so new staff accounts,
@@ -22,18 +23,18 @@ import staffSeed from './staff.json'
 const DataContext = createContext(null)
 
 const STORAGE_KEY = 'immense-home-demo'
-const STORAGE_VERSION = 5
+const STORAGE_VERSION = 7
 
 const SEEDS = {
   clients: clientsSeed,
   quotations: quotationsSeed,
-  projects: projectsSeed,
   invoices: invoicesSeed,
   sales: salesSeed,
   cashUps: cashUpsSeed,
   inventory: inventorySeed,
   movements: movementsSeed,
   staff: staffSeed,
+  jobs: jobsSeed,
   roles: DEFAULT_ROLES,
   notifications: [],
 }
@@ -58,14 +59,14 @@ export function DataProvider({ children }) {
 
   const [clients, setClients] = useState(() => start('clients'))
   const [quotations, setQuotations] = useState(() => start('quotations'))
-  const [projects, setProjects] = useState(() => start('projects'))
   const [invoices, setInvoices] = useState(() => start('invoices'))
   const [sales, setSales] = useState(() => start('sales'))
   const [cashUps, setCashUps] = useState(() => start('cashUps'))
   const [inventory, setInventory] = useState(() => start('inventory'))
   const [movements, setMovements] = useState(() => start('movements'))
   const [staff, setStaff] = useState(() => start('staff'))
-  const [roles, setRoles] = useState(() => start('roles'))
+  const [jobs, setJobs] = useState(() => start('jobs'))
+  const [roles, setRoles] = useState(() => withNewPermissions(start('roles')))
   const [notifications, setNotifications] = useState(() => start('notifications'))
 
   // The staff member signed in right now. Records the system makes on its own
@@ -75,30 +76,15 @@ export function DataProvider({ children }) {
   // Save everything after each change.
   useEffect(() => {
     try {
-      const data = { clients, quotations, projects, invoices, sales, cashUps, inventory, movements, staff, roles, notifications }
+      const data = { clients, quotations, invoices, sales, cashUps, inventory, movements, staff, jobs, roles, notifications }
       localStorage.setItem(STORAGE_KEY, JSON.stringify({ version: STORAGE_VERSION, data: withoutBlobs(data) }))
     } catch {
       // Storage full or blocked: the demo still works, it just won't remember.
     }
-  }, [clients, quotations, projects, invoices, sales, cashUps, inventory, movements, staff, roles, notifications])
-
-  // Each item's reservations come from project materials marked Reserved.
-  // They're worked out here for every page to read, never stored on the item.
-  const inventoryView = useMemo(
-    () => inventory.map((i) => ({ ...i, reservations: reservationsFromProjects({ projects, quotations, clients }, i.sku) })),
-    [inventory, projects, quotations, clients],
-  )
-  // eslint-disable-next-line no-unused-vars
-  const stored = ({ reservations, ...item }) => item
-
-  // Draft Final invoices show their figures as the project stands right now.
-  const invoicesView = useMemo(() => {
-    const base = { projects, quotations, invoices, inventory: inventoryView }
-    return invoices.map((i) => (i.type === 'Final' && i.draft ? liveFinalInvoice(base, i) : i))
-  }, [invoices, projects, quotations, inventoryView])
+  }, [clients, quotations, invoices, sales, cashUps, inventory, movements, staff, jobs, roles, notifications])
 
   // The current data, for the billing rules to read.
-  const snapshot = (patch = {}) => ({ clients, quotations, projects, invoices, sales, inventory: inventoryView, ...patch })
+  const snapshot = (patch = {}) => ({ clients, quotations, invoices, sales, inventory, ...patch })
 
   // Saves what a billing rule decided and rings the notification bell.
   function applyBilling({ invoices: next, notices }) {
@@ -110,6 +96,33 @@ export function DataProvider({ children }) {
         ...list,
       ])
     }
+  }
+
+  // Saving a job's quote also updates the job's planned materials, so the
+  // Design & materials tab always shows what the quote has on it. A quote
+  // that stops being the one they follow (rejected, say) leaves its lines on
+  // the job as the plan for the next quote.
+  function syncJobMaterials(quote, list) {
+    if (!quote.jobId) return
+    const linkedNow = linkedQuote({ quotations: list }, quote.jobId)?.id === quote.id
+    const linkedBefore = linkedQuote({ quotations }, quote.jobId)?.id === quote.id
+    if (!linkedNow && !linkedBefore) return
+    setJobs((all) => all.map((j) => (j.id === quote.jobId ? { ...j, materials: materialsFromQuote({ inventory }, quote, j.materials) } : j)))
+  }
+
+  // Every change to a saved quote comes through here, so the status rules
+  // hold wherever it's changed. A quote that stops being approved has its
+  // unpaid invoices cancelled: nothing is owed on it any more.
+  function saveQuotation(quote) {
+    const before = quotations.find((q) => q.id === quote.id)
+    if (before && quoteFinalLock(snapshot(), before)) return
+    if (quoteStatusProblem(snapshot(), before, quote)) return
+    const list = quotations.map((q) => (q.id === quote.id ? quote : q))
+    setQuotations((all) => all.map((q) => (q.id === quote.id ? quote : q)))
+    if (before?.status === 'Approved' && quote.status !== 'Approved') {
+      setInvoices((all) => all.map((i) => (i.quoteId === quote.id && !i.cancelled && i.payments.length === 0 ? { ...i, cancelled: true } : i)))
+    }
+    syncJobMaterials(quote, list)
   }
 
   // Logs stock movements and changes each branch's on-hand figure to match.
@@ -138,13 +151,13 @@ export function DataProvider({ children }) {
 
   const value = {
     staff,
+    jobs,
     roles,
-    inventory: inventoryView,
+    inventory,
     movements,
     clients,
     quotations,
-    projects,
-    invoices: invoicesView,
+    invoices,
     sales,
     cashUps,
     notifications,
@@ -166,31 +179,30 @@ export function DataProvider({ children }) {
 
     // --- Quotations ---
     addQuotation(quote) {
-      setQuotations((list) => [quote, ...list])
-      applyBilling(onQuoteSaved(snapshot(), null, quote))
+      if (quoteStatusProblem(snapshot(), null, quote)) return
+      const list = [quote, ...quotations]
+      setQuotations((all) => [quote, ...all])
+      syncJobMaterials(quote, list)
     },
-    updateQuotation(quote) {
-      const before = quotations.find((q) => q.id === quote.id)
-      setQuotations((list) => list.map((q) => (q.id === quote.id ? quote : q)))
-      applyBilling(onQuoteSaved(snapshot({ quotations: quotations.map((q) => (q.id === quote.id ? quote : q)) }), before, quote))
+    updateQuotation: saveQuotation,
+    // The client turned down a quote, even after approving it, as long as
+    // they haven't paid anything towards it.
+    rejectQuotation(quote) {
+      saveQuotation({ ...quote, status: 'Rejected' })
+    },
+    // A lost job: its approved quote is no longer approved and the unpaid
+    // invoices on it are cancelled. Not allowed once the client has paid
+    // towards it. Returns the reason it can't be done, or null.
+    markJobLost(job, lost) {
+      const approved = quotations.filter((q) => q.jobId === job.id && q.status === 'Approved')
+      const lock = approved.map((q) => quoteApprovalLock(snapshot(), q)).find(Boolean)
+      if (lock) return lock
+      approved.forEach((q) => saveQuotation({ ...q, status: 'Rejected' }))
+      setJobs((all) => all.map((j) => (j.id === job.id ? { ...j, lost } : j)))
+      return null
     },
     deleteQuotation(quoteId) {
       setQuotations((list) => list.filter((q) => q.id !== quoteId))
-    },
-
-    // --- Projects ---
-    addProject(project) {
-      setProjects((list) => [project, ...list])
-      applyBilling(onProjectAdded(snapshot({ projects: [project, ...projects] }), project))
-    },
-    // `movementsToRecord` are stock moves the change causes (materials reserved
-    // and issued by a stage being completed, for example).
-    updateProject(project, movementsToRecord = []) {
-      const before = projects.find((p) => p.id === project.id)
-      const nextProjects = projects.map((p) => (p.id === project.id ? project : p))
-      setProjects(nextProjects)
-      recordMovements(movementsToRecord)
-      applyBilling(onProjectSaved(snapshot({ projects: nextProjects }), before, project))
     },
 
     // --- POS ---
@@ -225,10 +237,7 @@ export function DataProvider({ children }) {
       setInvoices((list) => [invoice, ...list])
     },
     updateInvoice(invoice) {
-      // Drafts are shown with live figures; store them without those.
-      // eslint-disable-next-line no-unused-vars
-      const { lines, ...rest } = invoice
-      setInvoices((list) => list.map((i) => (i.id === invoice.id ? (invoice.draft ? rest : invoice) : i)))
+      setInvoices((list) => list.map((i) => (i.id === invoice.id ? invoice : i)))
     },
 
     markNotificationsRead() {
@@ -237,10 +246,10 @@ export function DataProvider({ children }) {
 
     // --- Inventory ---
     addItem(item) {
-      setInventory((list) => [...list, stored(item)])
+      setInventory((list) => [...list, item])
     },
     updateItem(item) {
-      setInventory((list) => list.map((i) => (i.sku === item.sku ? stored(item) : i)))
+      setInventory((list) => list.map((i) => (i.sku === item.sku ? item : i)))
     },
     deleteItem(sku) {
       setInventory((list) => list.filter((i) => i.sku !== sku))
@@ -252,6 +261,14 @@ export function DataProvider({ children }) {
     },
 
     // --- Staff and roles (User settings, admin only) ---
+    // --- Jobs: the enquiry record (site visits, design, quotes) ---
+    addJob(job) {
+      setJobs((list) => [job, ...list])
+    },
+    updateJob(job) {
+      setJobs((list) => list.map((j) => (j.id === job.id ? job : j)))
+    },
+
     addStaff(person) {
       setStaff((list) => [...list, person])
     },
@@ -270,13 +287,13 @@ export function DataProvider({ children }) {
       localStorage.removeItem(STORAGE_KEY)
       setClients(SEEDS.clients)
       setQuotations(SEEDS.quotations)
-      setProjects(SEEDS.projects)
       setInvoices(SEEDS.invoices)
       setSales(SEEDS.sales)
       setCashUps(SEEDS.cashUps)
       setInventory(SEEDS.inventory)
       setMovements(SEEDS.movements)
       setStaff(SEEDS.staff)
+      setJobs(SEEDS.jobs)
       setRoles(SEEDS.roles)
       setNotifications([])
     },

@@ -3,7 +3,6 @@ import StaffLink from '../components/StaffLink.jsx'
 import { useData } from '../data/DataContext.jsx'
 import {
   clientForInvoice,
-  projectForInvoice,
   quoteForInvoice,
   saleForInvoice,
   invoiceBranch,
@@ -12,20 +11,17 @@ import {
   invoiceBalance,
   invoicesForQuote,
 } from '../data/links.js'
-import { extraChargeLines } from '../data/billing.js'
 import { quoteTotals, itemTotal, labourTotal } from '../quotations/quoteFields.js'
 import { formatDate, formatMoney } from '../utils/format.js'
 
 const rate = (qty, unit, price) => `${Number(qty).toLocaleString('en-LK')} ${unit} × ${formatMoney(price)}`
 
 // An advance invoice carries the whole job it belongs to: every line of the
-// quotation, any extras charged on the project so far (these update as the
-// project changes), and how the job is billed: this advance, any progress
-// invoices, and the rest, which goes on the final invoice at handover.
-function AdvanceBreakdown({ data, invoice, quote, project }) {
+// quotation, and how the job is billed: this advance, any progress invoices,
+// and the rest, which goes on the final invoice.
+function AdvanceBreakdown({ data, invoice, quote }) {
   const t = quoteTotals(quote)
-  const extras = project ? extraChargeLines(data, project) : []
-  const jobTotal = t.total + extras.reduce((sum, l) => sum + l.amount, 0)
+  const jobTotal = t.total
   const others = invoicesForQuote(data, quote.id).filter((i) => i.id !== invoice.id && !i.draft && i.type !== 'Final')
   const billedSoFar = invoice.amount + others.reduce((sum, i) => sum + i.amount, 0)
 
@@ -78,18 +74,6 @@ function AdvanceBreakdown({ data, invoice, quote, project }) {
             <td>Quotation total</td>
             <td className="num">{formatMoney(t.total)}</td>
           </tr>
-          {extras.map((line, i) => (
-            <tr key={`extra-${i}`}>
-              <td className="wrap">{line.description}</td>
-              <td className="num">{formatMoney(line.amount)}</td>
-            </tr>
-          ))}
-          {extras.length > 0 && (
-            <tr className="doc-subtotal">
-              <td>Job total, with extras charged on {project.id}</td>
-              <td className="num">{formatMoney(jobTotal)}</td>
-            </tr>
-          )}
         </tbody>
       </table>
 
@@ -114,7 +98,7 @@ function AdvanceBreakdown({ data, invoice, quote, project }) {
             </tr>
           ))}
           <tr className="doc-subtotal">
-            <td>Rest of the job, billed on the final invoice at handover</td>
+            <td>Rest of the job, billed on the final invoice</td>
             <td className="num">{formatMoney(jobTotal - billedSoFar)}</td>
           </tr>
         </tbody>
@@ -125,11 +109,10 @@ function AdvanceBreakdown({ data, invoice, quote, project }) {
 
 // The invoice as the client sees it, on screen and when printed. The
 // "Receipt" buttons in the payments table are marked no-print; the client,
-// project and sale names open those records on screen.
+// quotation and sale names open those records on screen.
 export default function InvoiceDocument({ invoice, onReceipt, onOpenRecord }) {
   const data = useData()
   const client = clientForInvoice(data, invoice)
-  const project = projectForInvoice(data, invoice)
   const sale = saleForInvoice(data, invoice)
   const quote = quoteForInvoice(data, invoice)
   const status = invoiceStatus(invoice)
@@ -180,22 +163,8 @@ export default function InvoiceDocument({ invoice, onReceipt, onOpenRecord }) {
           )}
         </div>
         <div>
-          <div className="doc-label">{project ? 'Project' : sale ? 'Sale' : 'Quotation'}</div>
-          {project ? (
-            <>
-              <div className="doc-strong">
-                <Link onClick={open('projects', project.id)}>{project.name}</Link>
-              </div>
-              <div>
-                {project.id} · quote <Link onClick={open('quotations', project.quoteId)}>{project.quoteId}</Link>
-              </div>
-              {project.site && (
-                <div>
-                  {project.site.address}, {project.site.city}
-                </div>
-              )}
-            </>
-          ) : sale ? (
+          <div className="doc-label">{sale ? 'Sale' : 'Quotation'}</div>
+          {sale ? (
             <div className="doc-strong">
               Counter sale <Link onClick={open('pos', sale.id)}>{sale.id}</Link>
             </div>
@@ -210,7 +179,7 @@ export default function InvoiceDocument({ invoice, onReceipt, onOpenRecord }) {
       </div>
 
       {isAdvance ? (
-        <AdvanceBreakdown data={data} invoice={invoice} quote={quote} project={project} />
+        <AdvanceBreakdown data={data} invoice={invoice} quote={quote} />
       ) : (
         <table className="table table-compact doc-table">
           <thead>

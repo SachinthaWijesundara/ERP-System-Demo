@@ -1,12 +1,10 @@
 import { invoiceBalance, amountPaid } from '../data/links.js'
 
-// Advance: what the client pays up front. Opened when the quote is approved;
-// the studio enters the amount, and can change it until the final invoice is
-// issued. Progress: part-way through the job, raised by hand. Final: the rest
-// of the quote plus extras, a draft until handover. POS sale: made by the counter.
-// Only Progress invoices are raised by hand (see billing.js for the rest).
+// Advance: what the client pays up front; the studio enters the amount, and
+// can change it until the final invoice is issued. Progress: part-way through
+// the job, raised by hand. Final: the rest of the quote. POS sale: made by the
+// counter. All but POS invoices are raised in the job's Payment tab.
 export const INVOICE_TYPES = ['Advance', 'Progress', 'Final', 'POS sale']
-export const RAISED_TYPES = ['Progress']
 
 export const INVOICE_STATUSES = ['Draft', 'Unpaid', 'Partly paid', 'Overdue', 'Paid', 'Cancelled']
 
@@ -31,13 +29,11 @@ export function addDays(iso, days) {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`
 }
 
-// A blank progress invoice. `projectId` is only for the form's project
-// picker; the saved invoice keeps the project's quoteId instead.
+// A blank progress invoice, raised against an approved quotation.
 export function emptyInvoice(id, today) {
   return {
     id,
     type: 'Progress',
-    projectId: '',
     quoteId: '',
     saleId: '',
     date: today,
@@ -50,24 +46,10 @@ export function emptyInvoice(id, today) {
   }
 }
 
-// What to charge by default for each type, from the project's billing.
-export function suggestedAmount(type, billing) {
-  if (!billing.quote) return ''
-  if (type === 'Final') return Math.max(0, billing.remaining)
-  return ''
-}
-
-export function suggestedDescription(type, billing) {
-  if (!billing.quote) return ''
-  const ref = `quotation ${billing.quote.id} (LKR ${billing.quoteTotal.toLocaleString('en-LK')})`
-  if (type === 'Final') return `Final payment: balance of ${ref}`
-  return `Progress payment towards ${ref}`
-}
-
 export function validateInvoice(invoice, invoices, billing) {
   const errors = {}
   if (!INVOICE_ID.test(invoice.id) || invoices.some((i) => i.id === invoice.id)) errors.id = 'Invoice number is not valid.'
-  if (!invoice.projectId) errors.projectId = 'Choose the project this invoice is for.'
+  if (!invoice.quoteId) errors.quoteId = 'Choose the quotation this invoice is for.'
   if (!invoice.description.trim()) errors.description = 'Say what the invoice is for.'
   if (!invoice.date) errors.date = 'Enter the invoice date.'
   if (!invoice.dueDate) errors.dueDate = 'Enter the due date.'

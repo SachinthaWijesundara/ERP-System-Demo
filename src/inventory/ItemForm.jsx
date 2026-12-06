@@ -7,6 +7,7 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import { formatMoney } from '../utils/format.js'
 import { branches } from '../modules.js'
 import { INVENTORY_UNITS, validateItem, cleanItem } from './inventoryFields.js'
+import { PhotoPicker } from '../components/Photo.jsx'
 
 // Add or edit an item's details. Stock levels change only through movements,
 // so a new item's opening stock is recorded as an "In" movement.
@@ -61,6 +62,11 @@ export default function ItemForm({ initial, isNew, onCancel, onSave }) {
       <form id="item-form" className="form" onSubmit={handleSubmit} noValidate>
         <section className="form-section">
           <h2>Item</h2>
+          <div className="item-photo-field">
+            <span className="field-label">Photo</span>
+            <PhotoPicker value={form.photo ?? ''} onChange={(photo) => setForm({ ...form, photo })} disabled={!canDetails} />
+            <span className="field-hint">Shown on the POS tile and in Inventory, so staff can spot the item quickly.</span>
+          </div>
           <div className="form-grid">
             <Field label="SKU" error={errorFor('sku')} hint={isNew ? 'Stock code, e.g. VNL-OAK-01.' : 'Can’t be changed once saved.'}>
               <input value={form.sku} onChange={set('sku')} readOnly={!isNew} placeholder="e.g. WP-GEO-03" aria-invalid={invalid('sku')} />

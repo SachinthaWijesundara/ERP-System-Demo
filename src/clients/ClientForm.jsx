@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { ArrowLeft, Plus, X } from 'lucide-react'
 import PageHeader from '../components/PageHeader.jsx'
 import Field from '../components/Field.jsx'
+import { PhotoPicker } from '../components/Photo.jsx'
 import { useData } from '../data/DataContext.jsx'
 import { LEAD_SOURCES, STATUSES, SITE_LABELS, validateClient, cleanClient } from './clientFields.js'
 import { branches } from '../modules.js'
@@ -54,6 +55,10 @@ export default function ClientForm({ initial, isNew, onCancel, onSave }) {
       <form id="client-form" className="form" onSubmit={handleSubmit} noValidate>
         <section className="form-section">
           <h2>Client</h2>
+          <div className="item-photo-field">
+            <span className="field-label">Photo or logo (optional)</span>
+            <PhotoPicker value={form.photo ?? ''} onChange={(photo) => setForm({ ...form, photo })} round size={320} label="photo" />
+          </div>
           <div className="form-grid">
             <Field
               label="Client ID"

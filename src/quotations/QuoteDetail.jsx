@@ -1,4 +1,4 @@
-import { ArrowLeft, Pencil, Download, Package, Hammer, User, Receipt, Trash2, Lock } from 'lucide-react'
+import { ArrowLeft, Pencil, Download, Package, User, Receipt, Trash2, Lock, Briefcase, X } from 'lucide-react'
 import PageHeader from '../components/PageHeader.jsx'
 import Badge from '../components/Badge.jsx'
 import Card, { CardEmpty } from '../components/Card.jsx'
@@ -9,8 +9,6 @@ import { useAuth } from '../auth/AuthContext.jsx'
 import { canSeeQuote } from '../auth/visibility.js'
 import {
   clientForQuote,
-  projectsForQuote,
-  canConvertToProject,
   inventoryItemForLine,
   inventorySkusForQuote,
   invoicesForQuote,
@@ -18,8 +16,9 @@ import {
   costPriceFor,
 } from '../data/links.js'
 import { formatDate, formatMoney } from '../utils/format.js'
+import { quoteApprovalLock, quoteFinalLock } from '../data/billing.js'
 import { itemTotal, labourTotal, quoteTotals } from './quoteFields.js'
-import { currentStageLabel } from '../projects/projectFields.js'
+import { jobForQuote, jobStatus, canSeeJob } from '../jobs/jobFields.js'
 import QuoteTotals from './QuoteTotals.jsx'
 
 // The PDF library is large, so it only loads when someone downloads a PDF.
@@ -28,10 +27,10 @@ async function downloadPdf(quote, client) {
   downloadQuotePdf(quote, client)
 }
 
-// `onOpenRecord(module, id, filter)` jumps to a client, project, invoice,
-// inventory item or staff member. Buttons and figures follow the person's
-// role: editing, deleting drafts, cost and margin, invoices, and converting
-// to a project each need their own permission.
+// `onOpenRecord(module, id, filter)` jumps to a client, invoice, inventory
+// item or staff member. Buttons and figures follow the person's role:
+// editing, deleting drafts, cost and margin and invoices each need their own
+// permission.
 export default function QuoteDetail({ quoteId, onBack, onEdit, onDeleted, onOpenRecord }) {
   const data = useData()
   const auth = useAuth()
@@ -46,7 +45,7 @@ export default function QuoteDetail({ quoteId, onBack, onEdit, onDeleted, onOpen
         </button>
         <div className="no-access">
           <Lock size={20} strokeWidth={1.5} />
-          <p>{quote.id} isn’t one of your quotations. Your role only shows the quotes you prepared and those behind your projects.</p>
+          <p>{quote.id} isn’t one of your quotations. Your role only shows the quotes you prepared.</p>
         </div>
       </>
     )
@@ -54,18 +53,27 @@ export default function QuoteDetail({ quoteId, onBack, onEdit, onDeleted, onOpen
   const can = auth.can
 
   const client = clientForQuote(data, quote)
-  const projects = projectsForQuote(data, quote.id)
+  const job = jobForQuote(data, quote)
   const skus = inventorySkusForQuote(data, quote)
   const invoices = invoicesForQuote(data, quote.id)
   const openClient = () => onOpenRecord('clients', quote.clientId)
   const stockLink = (sku, label) => (can('inventory.view') ? <Link onClick={() => onOpenRecord('inventory', sku)}>{label}</Link> : label)
 
   // Only an unsent draft with nothing hanging off it can be deleted.
-  const deletable = can('quotes.delete') && quote.status === 'Draft' && invoices.length === 0 && projects.length === 0
+  const deletable = can('quotes.delete') && quote.status === 'Draft' && invoices.length === 0
   function remove() {
     if (!window.confirm(`Delete ${quote.id} · ${quote.title}? This can’t be undone.`)) return
     data.deleteQuotation(quote.id)
     onDeleted()
+  }
+
+  // A sent or approved quote can be turned down until the client pays
+  // anything towards it. Its unpaid invoices are cancelled with it.
+  const rejectable = can('quotes.send') && !quote.replacedBy && (quote.status === 'Sent' || quote.status === 'Approved') && !quoteApprovalLock(data, quote)
+  function reject() {
+    const unpaid = invoices.filter((i) => !i.cancelled && i.payments.length === 0)
+    const also = unpaid.length ? ` Its unpaid ${unpaid.length === 1 ? 'invoice' : 'invoices'} (${unpaid.map((i) => i.id).join(', ')}) will be cancelled.` : ''
+    if (window.confirm(`Mark ${quote.id} as not approved?${also}`)) data.rejectQuotation(quote)
   }
 
   // Cost and margin: Inventory lines at Inventory's cost price. Custom-made
@@ -87,13 +95,19 @@ export default function QuoteDetail({ quoteId, onBack, onEdit, onDeleted, onOpen
           <Download size={14} strokeWidth={1.75} />
           Download PDF
         </button>
+        {rejectable && (
+          <button type="button" className="btn btn-danger-ghost" onClick={reject}>
+            <X size={14} strokeWidth={2} />
+            Reject
+          </button>
+        )}
         {deletable && (
           <button type="button" className="btn" onClick={remove}>
             <Trash2 size={14} strokeWidth={1.75} />
             Delete
           </button>
         )}
-        {can('quotes.edit') && (
+        {can('quotes.edit') && !quoteFinalLock(data, quote) && (
           <button type="button" className="btn" onClick={onEdit}>
             <Pencil size={14} strokeWidth={1.75} />
             Edit
@@ -225,6 +239,28 @@ export default function QuoteDetail({ quoteId, onBack, onEdit, onDeleted, onOpen
         <aside className="detail-side">
           <Card title="Connections">
             <ul className="links-list">
+              {job && (
+                <li>
+                  <Briefcase size={15} strokeWidth={1.75} />
+                  <div>
+                    <div className="links-title">Job</div>
+                    <div>
+                      {canSeeJob(data, auth, job) ? (
+                        <Link onClick={() => onOpenRecord('jobs', job.id)}>
+                          {job.id} · {job.title}
+                        </Link>
+                      ) : (
+                        `${job.id} · ${job.title}`
+                      )}
+                    </div>
+                    <div className="cell-sub">
+                      {jobStatus(data, job).label}
+                      {quote.revisionOf && ` · revised from ${quote.revisionOf}`}
+                      {quote.replacedBy && ` · replaced by ${quote.replacedBy}`}
+                    </div>
+                  </div>
+                </li>
+              )}
               <li>
                 <User size={15} strokeWidth={1.75} />
                 <div>
@@ -285,46 +321,11 @@ export default function QuoteDetail({ quoteId, onBack, onEdit, onDeleted, onOpen
                         </div>
                       ))
                     ) : (
-                      <div className="cell-sub">Approving this quote opens its advance invoice; the advance amount is entered there.</div>
+                      <div className="cell-sub">No invoices yet.</div>
                     )}
                   </div>
                 </li>
               )}
-              <li>
-                <Hammer size={15} strokeWidth={1.75} />
-                <div>
-                  <div className="links-title">Project</div>
-                  {projects.length > 0 ? (
-                    projects.map((p) => (
-                      <div key={p.id}>
-                        <Link onClick={() => onOpenRecord('projects', p.id)}>
-                          {p.id} · {p.name}
-                        </Link>{' '}
-                        <span className="cell-sub">({currentStageLabel(p)})</span>
-                      </div>
-                    ))
-                  ) : canConvertToProject(data, quote) && can('projects.create') ? (
-                    <>
-                      <button
-                        type="button"
-                        className="btn btn-small"
-                        onClick={() => onOpenRecord('projects', null, { fromQuote: quote.id })}
-                      >
-                        Convert to project
-                      </button>
-                      <div className="cell-sub">
-                        Opens a new project with this quote’s client, site and inventory items filled in.
-                      </div>
-                    </>
-                  ) : (
-                    <div className="cell-sub">
-                      {canConvertToProject(data, quote)
-                        ? 'Approved and waiting for someone who can start projects.'
-                        : 'Becomes a project once the client approves this quote.'}
-                    </div>
-                  )}
-                </div>
-              </li>
             </ul>
           </Card>
 

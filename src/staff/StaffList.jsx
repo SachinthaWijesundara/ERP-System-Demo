@@ -5,7 +5,8 @@ import { useData } from '../data/DataContext.jsx'
 import { useAuth } from '../auth/AuthContext.jsx'
 import { formatDate } from '../utils/format.js'
 import { ALL_BRANCHES } from '../modules.js'
-import { roleOf, initials } from './staffFields.js'
+import { roleOf } from './staffFields.js'
+import { Avatar } from '../components/Photo.jsx'
 
 function matches(person, roleLabel, query) {
   const q = query.trim().toLowerCase()
@@ -84,7 +85,7 @@ export default function StaffList({ query, branch, onOpen }) {
                   <tr key={p.id} onClick={() => onOpen(p.id)} className={p.status === 'Inactive' ? 'is-cancelled' : ''}>
                     <td>
                       <div className="person">
-                        <span className="person-mark">{initials(p.name)}</span>
+                        <Avatar person={p} />
                         <div>
                           <div className="cell-main">{p.name}</div>
                           <div className="cell-sub">{p.id}</div>
